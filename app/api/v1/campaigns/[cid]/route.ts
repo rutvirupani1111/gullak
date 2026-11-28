@@ -16,6 +16,10 @@ export const PATCH = route<{ params: Promise<{ cid: string }> }>(async (req, { p
   const { c, shop } = await campaignForOwner((await params).cid);
   const { here, ...b } = await body(req, S);
   if (here) await withShop(shop.id, (q) => q.query("update shops set lat = $2, lng = $3 where id = $1", [shop.id, here.lat, here.lng]));
+  // hours may cross midnight (a tapri open 6 pm to 1 am), but opening and closing at the same minute would never be open
+  const open = b.open_minute ?? c.open_minute, close = b.close_minute ?? c.close_minute;
+  if ((b.open_minute !== undefined || b.close_minute !== undefined) && open === close % 1440 && !(open === 0 && close === 1440))
+    return fail(400, "same_hours", "Khulne aur band hone ka samay ek nahi ho sakta. Band hone ka samay badlo.", "Opening and closing time cannot be the same. Change the closing time.");
   const ifMatch = Number(req.headers.get("if-match") ?? c.version);
   const keys = Object.keys(b) as (keyof typeof b)[];
   if (!keys.length) return ok({ version: c.version });

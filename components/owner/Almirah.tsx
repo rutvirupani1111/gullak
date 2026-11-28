@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api, Help } from "./Small";
 import { GameProp } from "./GameProp";
+import { Amt } from "@/components/art";
 import { rupees } from "@/lib/art";
 import { minuteLabel } from "@/lib/time";
 
@@ -219,7 +220,7 @@ export default function Almirah({ slug, d }: { slug: string; d: D }) {
                     style={{ background: "none", border: 0, padding: 0, cursor: "pointer", animation: warn ? "jarShake .3s ease-in-out 3" : undefined, transform: lifted === p.id ? "translateY(-8px)" : "none", transition: "transform .4s var(--spring-soft)" }}>
                     <Jar fill={fill} color={COLS[i % COLS.length]} infinite={p.remaining === null} />
                   </button>
-                  <b className="f-chalk" style={{ fontSize: 17, textAlign: "center", lineHeight: 1.1, minHeight: 38, display: "grid", placeItems: "center" }}>{p.label_hi}</b>
+                  <b className="f-chalk" style={{ fontSize: 17, textAlign: "center", lineHeight: 1.1, minHeight: 38, display: "grid", placeItems: "center" }}><span><Amt text={p.label_hi} /></span></b>
                   {p.remaining !== null ? (
                     <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
                       <button className="plate small ghost" aria-label="Ek kam" onClick={() => stepStock(p, -1)} style={{ width: 44, padding: 0 }}>−</button>
@@ -285,21 +286,25 @@ export default function Almirah({ slug, d }: { slug: string; d: D }) {
         </div>
         <div className="paper" style={{ padding: 16, marginTop: 18, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: 14 }}>
           <label className="field">Khulne ka samay
-            <select value={c.open_minute} onChange={(e) => saveCamp({ open_minute: Number(e.target.value) })}>{Array.from({ length: 24 }, (_, h) => <option key={h} value={h * 60}>{minuteLabel(h * 60)}</option>)}</select>
+            <select value={c.open_minute} onChange={(e) => saveCamp({ open_minute: Number(e.target.value) })}>{Array.from({ length: 24 }, (_, h) => <option key={h} value={h * 60} disabled={h * 60 === c.close_minute % 1440 && c.close_minute !== 1440}>{minuteLabel(h * 60)}</option>)}</select>
           </label>
           <label className="field">Band hone ka samay
-            <select value={c.close_minute} onChange={(e) => saveCamp({ close_minute: Number(e.target.value) })}>{Array.from({ length: 24 }, (_, h) => <option key={h} value={(h + 1) * 60}>{h === 23 ? "Raat 12 baje" : minuteLabel((h + 1) * 60)}</option>)}</select>
+            <select value={c.close_minute} onChange={(e) => saveCamp({ close_minute: Number(e.target.value) })}>{Array.from({ length: 24 }, (_, h) => <option key={h} value={(h + 1) * 60} disabled={(h + 1) * 60 === c.open_minute}>{h === 23 ? "Raat 12 baje" : minuteLabel((h + 1) * 60)}{(h + 1) * 60 < c.open_minute ? " (agle din)" : ""}</option>)}</select>
+            <small style={{ fontWeight: 500 }}>{c.close_minute < c.open_minute ? `Raat bhar: ${minuteLabel(c.open_minute)} se agle din ${minuteLabel(c.close_minute)} tak. Aadhi raat ke baad wala khel pichhle din mein ginta hai.` : c.open_minute === 0 && c.close_minute === 1440 ? "Poore din khula." : `${minuteLabel(c.open_minute)} se ${minuteLabel(c.close_minute % 1440)} tak.`}</small>
           </label>
           <label className="field">Kitni baar khel sakte hain
             <select value={c.play_period} onChange={(e) => saveCamp({ play_period: e.target.value })}><option value="day">Roz ek baar</option><option value="week">Hafte mein ek baar</option><option value="campaign">Poore khel mein ek baar</option></select>
           </label>
           <BudgetField paise={c.daily_budget_paise} onSave={(v) => saveCamp({ daily_budget_paise: v })} />
-          <label style={{ display: "flex", gap: 10, alignItems: "center", fontWeight: 600, minHeight: 44 }}>
-            <input type="checkbox" checked={c.live_qr_required} onChange={(e) => saveCamp({ live_qr_required: e.target.checked })} style={{ width: 24, height: 24 }} />
-            Live QR zaroori (poster ki photo se khel nahi)
-          </label>
-          <label style={{ display: "flex", gap: 10, alignItems: "center", fontWeight: 600, minHeight: 44 }}>
-            <input type="checkbox" checked={c.strict_skill} onChange={(e) => saveCamp({ strict_skill: e.target.checked })} style={{ width: 24, height: 24 }} />
+          <div style={{ display: "grid", gap: 2 }}>
+            <label className="tog-row">
+              <input type="checkbox" className="tog" checked={c.live_qr_required} onChange={(e) => saveCamp({ live_qr_required: e.target.checked })} />
+              Live QR zaroori
+            </label>
+            <span style={{ fontSize: 13, opacity: 0.85 }}>Poster ki photo se khel nahi. QR har minute badalta hai aur server khud jaanchta hai: bade inaam ke liye yahi pakki suraksha hai.</span>
+          </div>
+          <label className="tog-row">
+            <input type="checkbox" className="tog" checked={c.strict_skill} onChange={(e) => saveCamp({ strict_skill: e.target.checked })} />
             Sirf hunar ka khel (gullak toss)
           </label>
           <GeofenceToggle on={!!c.geofence_m} onSet={(v) => saveCamp(v as Partial<Camp>)} />
@@ -324,8 +329,8 @@ function GeofenceToggle({ on, onSet }: { on: boolean; onSet: (v: { geofence_m: n
   const [note, setNote] = useState<string | null>(null);
   return (
     <div style={{ display: "grid", gap: 4 }}>
-      <label style={{ display: "flex", gap: 10, alignItems: "center", fontWeight: 600, minHeight: 44 }}>
-        <input type="checkbox" checked={on} disabled={busy} style={{ width: 24, height: 24 }}
+      <label className="tog-row">
+        <input type="checkbox" className="tog" checked={on} disabled={busy}
           onChange={(e) => {
             setNote(null);
             if (!e.target.checked) return onSet({ geofence_m: null });
@@ -337,9 +342,9 @@ function GeofenceToggle({ on, onSet }: { on: boolean; onSet: (v: { geofence_m: n
               { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 },
             );
           }} />
-        {busy ? "Jagah dhoondh rahe hain..." : "Sirf dukaan ke 150 m andar"}
+        {busy ? "Jagah dhoondh rahe hain..." : "Dukaan ke paas wali halki jaanch (150 m)"}
       </label>
-      <span style={{ fontSize: 13, opacity: 0.8 }}>Dukaan mein khade hokar on karo. Grahak se location sirf Khelo dabane par maangi jaati hai, aur kahin save nahi hoti.</span>
+      <span style={{ fontSize: 13, opacity: 0.85 }}>Dukaan mein khade hokar on karo. Yeh phone ki batayi jagah maanta hai, jise koi chalaak aadmi nakli bata sakta hai, isliye yeh sirf door baithe logon ko rokta hai. Bade inaam ke liye <b>Live QR zaroori</b> bhi on karo. Grahak se jagah sirf Khelo dabane par maangi jaati hai, aur kahin save nahi hoti.</span>
       {note && <span role="status" style={{ fontSize: 13, fontWeight: 700 }}>{note}</span>}
     </div>
   );

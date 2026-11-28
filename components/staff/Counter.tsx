@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { qrReader } from "@/lib/qrscan";
 import { badBox, isValidCode, normalise, formatCode } from "@/lib/code";
+import { Amt } from "@/components/art";
 
 type Look = { state: string; coupon?: { id: string; code: string; expiresAt: string }; prize?: { label_hi: string; label_en: string; minBill: number }; mohar?: string; visitN?: number; redeemedAtLabel?: string | null; redeemedBy?: string | null; otherSlug?: string; code?: string };
 
@@ -232,7 +233,7 @@ function Thappa({ me, setCount, logout }: { me: { name: string; shop: { slug: st
                 <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
                   <div style={{ width: 96, height: 96, flex: "none" }} dangerouslySetInnerHTML={{ __html: look.mohar! }} />
                   <div>
-                    <p className="f-display" style={{ fontSize: 26, margin: 0, color: "var(--press-red)" }}>{look.prize!.label_hi}</p>
+                    <p className="f-display" style={{ fontSize: 26, margin: 0, color: "var(--press-red)" }}><Amt text={look.prize!.label_hi} /></p>
                     <p style={{ margin: "2px 0" }}>{look.prize!.label_en}</p>
                     <p className="f-mono" style={{ margin: 0 }}>{formatCode(look.coupon.code)}</p>
                     <p style={{ margin: "4px 0 0", fontSize: 14 }}>Visit {look.visitN} · {look.prize!.minBill ? `min bill ₹${look.prize!.minBill / 100} · ` : ""}khatam {exp!.toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</p>

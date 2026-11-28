@@ -2,7 +2,7 @@ import { z } from "zod";
 import { randomBytes } from "node:crypto";
 import { route, body, ok, fail, clientIp } from "@/lib/http";
 import { admin } from "@/lib/db";
-import { scryptHash } from "@/lib/crypto";
+import { ipKey, scryptHash } from "@/lib/crypto";
 import { startOwnerSession } from "@/lib/session";
 import { takeToken } from "@/lib/server/game";
 import { COMMON } from "@/lib/consent";
@@ -11,7 +11,7 @@ const S = z.object({ name: z.string().trim().min(2).max(60), login: z.string().t
 const B32 = "ABCDEFGHJKMNPQRSTVWXYZ23456789";
 export const POST = route(async (req) => {
   const b = await body(req, S);
-  if ((await takeToken("signup:" + (await clientIp()), 5, 5 / 3600)) < 0) return fail(429, "rate_limited", "Ek ghante mein 5 se zyada account nahi.", "No more than 5 sign-ups an hour.");
+  if ((await takeToken("signup:" + ipKey(await clientIp()), 5, 5 / 3600)) < 0) return fail(429, "rate_limited", "Ek ghante mein 5 se zyada account nahi.", "No more than 5 sign-ups an hour.");
   if (COMMON.has(b.password.toLowerCase())) return fail(400, "weak_password", "Yeh password bahut aam hai. Koi aur chuno.", "That password is too common. Pick another.");
   const isEmail = b.login.includes("@");
   const phone = isEmail ? null : b.login.replace(/[^0-9]/g, "").slice(-10);

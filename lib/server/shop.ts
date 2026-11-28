@@ -1,7 +1,14 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
 import { admin, HttpError, type Q } from "../db";
+import { z } from "zod";
 import { appHmac, encPhone, newShopKey, phoneHash, scryptHash } from "../crypto";
+import { PALETTES } from "../art";
+import { FACES, HEADS, PROPS, STACHES, keys } from "../keeper";
+
+/** What a stored shop may hold: one of the real palettes, and a keeper drawn only from parts the art knows. */
+export const KEEPER = z.object({ face: z.enum(keys(FACES)), head: z.enum(keys(HEADS)), stache: z.enum(keys(STACHES)), specs: z.boolean(), prop: z.enum(keys(PROPS)) });
+export const PALETTE = z.enum(Object.keys(PALETTES) as [string, ...string[]]);
 
 export const RESERVED = new Set(["admin", "api", "counter", "demo", "dukaan", "g", "s", "w", "login", "signup", "niyam", "gullak"]);
 export const pinLookup = (shopId: string, pin: string) => appHmac("pin:" + shopId + ":" + pin);

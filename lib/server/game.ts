@@ -3,7 +3,7 @@ import { randomInt, randomBytes, timingSafeEqual } from "node:crypto";
 import { admin, HttpError, withShop, type Q, type Row } from "../db";
 import { appHmac, canonical, hmac, ipHash, sha256, signWith, subnet } from "../crypto";
 import { CROCKFORD, luhnChar } from "../code";
-import { localDay, localParts, nextPlayAt, periodBucket } from "../time";
+import { isOpenAt, localDay, localParts, nextLocalMinute, nextPlayAt, periodBucket } from "../time";
 import { tierCapFor, tossHits, type Throw } from "../toss-sim";
 import { leadingZeroBits, sha256 as sha256js, utf8 } from "../sha256";
 
@@ -35,7 +35,7 @@ export async function takeToken(key: string, capacity: number, perSec: number, c
   );
   return r!.tokens;
 }
-async function peekTokens(key: string, capacity: number, perSec: number): Promise<number> {
+export async function peekTokens(key: string, capacity: number, perSec: number): Promise<number> {
   const r = await admin((q) =>
     q.one<{ tokens: number }>(
       "select least($2::real, tokens + extract(epoch from now() - updated_at)::real * $3::real) as tokens from rate_buckets where key = $1",
@@ -131,9 +131,30 @@ function eligibilityWindow(c: Row): string | null {
   if (c.status === "ended" || new Date(c.ends_at) < now) return "ended";
   if (c.status === "paused" || c.status === "draft") return "paused";
   if (new Date(c.starts_at) > now) return "closed_hours";
-  const m = localParts(now).minute;
-  if (m < c.open_minute || m >= c.close_minute) return "closed_hours";
+  if (!isOpenAt(localParts(now).minute, c.open_minute, c.close_minute)) return "closed_hours";
   return null;
+}
+
+/** A night window (6 pm to 1 am) counts as one day: the hour after midnight still belongs to the evening it started in. */
+export function playBucket(c: Row, d = new Date()) {
+  if (c.play_period === "day" && c.close_minute < c.open_minute && localParts(d).minute < c.close_minute) return periodBucket("day", new Date(d.getTime() - 86400000));
+  return periodBucket(c.play_period, d);
+}
+function nextPlay(c: Row, d = new Date()) {
+  if (c.play_period === "day" && c.close_minute < c.open_minute) return nextLocalMinute(c.open_minute, d);
+  return nextPlayAt(c.play_period, new Date(c.ends_at), d);
+}
+
+// ---------- scans: one per phone per shop per day, and only from a phone that already has its cookie ----------
+export async function logScan(q: Q, shopId: string, campaignId: string | null, deviceId: string, src: string) {
+  await q.query("select pg_advisory_xact_lock(hashtextextended($1, 7))", ["scan:" + shopId + ":" + deviceId]);
+  await q.query(
+    `insert into events (shop_id, campaign_id, device_id, kind, src)
+     select $1, $2, $3, 'scan', $4
+     where not exists (select 1 from events where shop_id = $1 and device_id = $3 and kind = 'scan'
+                       and created_at >= date_trunc('day', now() + interval '330 minutes') - interval '330 minutes')`,
+    [shopId, campaignId, deviceId, src],
+  );
 }
 
 // ---------- optional geofence: the browser location is checked against the shop and never stored ----------
@@ -175,7 +196,7 @@ async function bonusBucket(q: Q, c: Row, deviceId: string, giftToken?: string, c
 }
 
 // ---------- /ready ----------
-export async function ready(slug: string, deviceId: string, ip: string, input: { lqt?: string; giftToken?: string; comebackToken?: string }) {
+export async function ready(slug: string, deviceId: string, ip: string, input: { lqt?: string; giftToken?: string; comebackToken?: string; src?: string }) {
   const shop = await shopBySlug(slug);
   if (!shop) throw new HttpError(404, "not_found", "Yeh dukaan nahi mili.", "This shop was not found.");
   const r = await takeToken(`ready:${subnetKey(ip)}`, 30, 0.5);
@@ -184,6 +205,8 @@ export async function ready(slug: string, deviceId: string, ip: string, input: {
     const day = localDay();
     await q.query("insert into visits (shop_id, device_id, day) values ($1,$2,$3) on conflict do nothing", [shop.id, deviceId, day]);
     const visitN = Number((await q.one("select count(*)::int as n from visits where shop_id = $1 and device_id = $2", [shop.id, deviceId]))!.n);
+    // a phone on its first visit has no cookie yet when the page loads, so its scan is counted here, once, as the box opens
+    await logScan(q, shop.id, c?.id ?? null, deviceId, input.src ?? "direct");
     if (!c) return { eligible: false, reason: "ended", visitN, campaign: null, prizes: [], challenge: null };
     await q.query("insert into events (shop_id, campaign_id, device_id, kind) values ($1,$2,$3,'open')", [shop.id, c.id, deviceId]);
     const prizes = await availablePrizes(q, c);
@@ -202,10 +225,10 @@ export async function ready(slug: string, deviceId: string, ip: string, input: {
     if (!reason && c.live_qr_required && !liveTokenValid(c.live_secret, input.lqt) && !bonus?.cb) reason = "live_qr_required";
     let nextAt: string | undefined;
     if (!reason && !bonus) {
-      const played = await q.one("select id from plays where campaign_id = $1 and device_id = $2 and period_bucket = $3", [c.id, deviceId, periodBucket(c.play_period)]);
+      const played = await q.one("select id from plays where campaign_id = $1 and device_id = $2 and period_bucket = $3", [c.id, deviceId, playBucket(c)]);
       if (played) {
         reason = "already_played";
-        nextAt = nextPlayAt(c.play_period, new Date(c.ends_at));
+        nextAt = nextPlay(c);
       }
     }
     const bits = await powBits(ip, c.id);
@@ -271,7 +294,7 @@ export async function play(slug: string, deviceId: string, ip: string, input: Pl
       throw new HttpError(429, "rate_limited", "Is network se bahut khel ho gaye. Thodi der baad aana.", "Too many plays from this network. Come back later.");
     }
 
-    const bucket = bonus?.bucket ?? periodBucket(c.play_period);
+    const bucket = bonus?.bucket ?? playBucket(c);
     const customer = await q.one("select id from customers where shop_id = $1 and device_id = $2 and phone_hash is not null and deleted_at is null limit 1", [shop.id, deviceId]);
     const ins = await q.one(
       `insert into plays (shop_id, campaign_id, device_id, customer_id, period_bucket, idempotency_key, outcome, ip_hash)
@@ -282,7 +305,7 @@ export async function play(slug: string, deviceId: string, ip: string, input: Pl
       const again = await storedResult(q, input.idempotencyKey);
       if (again) return again;
       await logAbuse(shop.id, c.id, "already_played", deviceId, ip);
-      throw new HttpError(409, "already_played", "Aaj khel liya. Kal phir aana.", "You have played today. Come back tomorrow.", { nextPlayAt: nextPlayAt(c.play_period, new Date(c.ends_at)) });
+      throw new HttpError(409, "already_played", "Aaj khel liya. Kal phir aana.", "You have played today. Come back tomorrow.", { nextPlayAt: nextPlay(c) });
     }
     if (bonus?.cb) await q.query("update comeback_tokens set used_play_id = $1 where id = $2", [ins.id, bonus.cb.id]);
     if (bonus?.gift) await q.query("update gift_slips set used_play_id = $1 where id = $2", [ins.id, bonus.gift.id]);

@@ -1,0 +1,76 @@
+# Gullak
+
+**Dukaan ka khel, counter ka thappa.** A scan-and-win coupon game for chai tapris, kirana stores, momo stalls and salons.
+
+A customer scans the QR on the shop's poster, opens a printed matchbox, and plays a 10-second game (a chakri wheel, a scratch patti, or a coin toss into a clay gullak). The server decides and signs the result before any animation starts. A winning coupon drops as a brass coin into a gullak on the customer's phone, with no app and no phone number. At the counter, the staff member enters a 4-digit PIN, reads the coupon's code or QR, checks the seal and holds the rubber stamp down. The owner sets prizes and real odds, sees the day's numbers, prints the poster and sends comeback notes to regulars.
+
+Live: https://gullak-dukaan.vercel.app · Try it without signing up: https://gullak-dukaan.vercel.app/demo
+
+## Features
+
+**For the customer (`/s/<shop>`)**
+- A matchbox that opens on a tap, a swipe or a key press, with the language picker (हिंदी, Hinglish, English) on the box itself.
+- A chalkboard of today's prizes with their real odds and the stock left. The full rules and odds are printed at `/s/<shop>/niyam`.
+- Three games. Chakri: the segment sizes are the real probabilities, and the wheel starts turning on the first tap. Lottery patti: you scratch the foil with your finger. Gullak toss: a skill game where hits unlock higher prize tiers, and the server replays the physics.
+- Each result is signed with the shop's Ed25519 key, then checked in the browser and again at the counter.
+- The gullak wallet (`/w`) keeps coupons in IndexedDB, so it opens offline. A coupon screen for the counter shows a live countdown, and you can move coupons to another phone with a one-time code.
+- "Dost ko bhejo": a gift slip for a friend. It only turns into a game at the same shop.
+- Lite mode switches on by itself on slow phones. With reduced motion turned on, the result appears without any animation.
+
+**For the staff (`/counter`)**
+- PIN login for each staff member. Wrong PINs slow down only the phone or network that typed them, so a stranger cannot lock the shop out.
+- Look up a coupon by its 7-character code (with a check character) or by scanning its QR with the camera. The screen shows the seal, the prize, the minimum bill and how many times this customer has visited.
+- Hold-to-stamp redeem with a 10-second undo. Scanning a coupon that was already used shows who stamped it and when.
+- Live QR (`/counter/live`): a code that changes every minute. Owners can require it so a photo of the poster does not work at home.
+
+**For the owner (`/dukaan/<shop>`)**
+- Prize jars in a steel almirah: change stock with + and −, drag the odds on a live wheel, and watch a brass tarazu show the cost per 100 games and how many days the stock lasts.
+- Campaign settings: the game, open hours (a window like 6 pm to 1 am works too), plays per day, week or campaign, a daily prize budget, Live QR, a skill-only mode, and an optional soft geofence.
+- Hisaab: a wall calendar, the scan to play to win to stamp funnel, busy hours, repeat customers and a CSV export.
+- Purane grahak: regulars who stopped coming, each with a one-tap WhatsApp comeback note that the owner sends from their own phone. Phone numbers are stored only with consent, encrypted.
+- A poster bench with A4, A5, table tent, sticker and WhatsApp status sizes in 7 languages. The poster's QR is checked before download, and the PDF carries a vector QR.
+- Staff PINs, a chowkidar register of blocked plays and every stamp given, signing-key rotation, and shop deletion.
+- Every change saves at once and can be undone for 6 seconds. Edits from two phones at the same time are caught with version checks.
+
+**Under the hood**
+- Postgres row level security on every shop table. The app connects as a role that cannot bypass it.
+- Proof-of-work and per-network token buckets on play, IP addresses kept only as daily HMACs, one play per phone per period, and one scan per phone per shop per day.
+- No page can be framed by another site (`frame-ancestors 'none'`).
+
+## Stack
+
+- Next.js 16 (App Router, React 19, TypeScript), Tailwind CSS 4 for the base layer, hand-drawn SVG and canvas for the art
+- Neon serverless Postgres (`@neondatabase/serverless`)
+- `node:crypto` for Ed25519 coupon seals, AES-256-GCM for phone numbers and scrypt for passwords and PINs
+- `qrcode`, `jsqr` and `pdf-lib` for posters and scanning
+- Vercel for hosting and the daily cron (`vercel.json`)
+
+## Run it free
+
+Everything runs on free tiers: Vercel Hobby, Neon Free and GitHub. No card is needed.
+
+1. **Database.** Create a free Neon project. In its SQL editor, create the app role. Row level security applies to this role because it has no `BYPASSRLS`:
+   ```sql
+   create role gullak_app login password '<a long random password>';
+   grant usage, create on schema public to gullak_app;
+   alter default privileges in schema public grant select, insert, update, delete on tables to gullak_app;
+   alter default privileges in schema public grant usage, select on sequences to gullak_app;
+   ```
+2. **Environment.** Copy `.env.example` to `.env.local` and fill it in:
+   - `DATABASE_URL`: the connection string for `gullak_app`
+   - `DATABASE_URL_OWNER`: the owner connection string, used only by the migration script
+   - `APP_SECRET`, `APP_DATA_KEY`, `SIGNING_KEK`, `CRON_SECRET`: four different random strings. To make one, run `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`
+   - `NEXT_PUBLIC_SITE_URL`: the site's public address, for example `https://your-app.vercel.app`
+3. **Schema.** Install the packages with `pnpm install`, then run `pnpm migrate`. Each file in `migrations/` is applied once, in order, and recorded in `schema_migrations`.
+4. **Deploy.** Import the repo into Vercel (Hobby plan), add the same environment variables, and deploy. The cron in `vercel.json` runs once a day. It clears expired demo sandboxes and old rate-limit rows, ends finished campaigns, adds the next months' event partitions and rebuilds the public demo shop.
+5. **Local development (optional).** Run `pnpm dev`, then open http://localhost:3720.
+
+## Where things live
+
+- `app/`: pages and the `/api/v1` routes
+- `lib/server/`: game logic (`game.ts`), counter (`counter.ts`), stats rollup (`stats.ts`), wallet and shop setup
+- `lib/`: crypto, sessions, time (Asia/Kolkata), the shared art generators and the QR reader
+- `components/customer`, `components/staff`, `components/owner`, `components/lane`: the customer, staff, owner and landing-page screens
+- `migrations/`: SQL schema, applied by `scripts/migrate.mjs`
+
+Gullak is a demo product by Rutvi Rupani. Sharma Ji Ki Tapri is not a real shop.

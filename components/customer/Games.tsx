@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { computeStopAngle, seeded, segments } from "@/lib/wheel";
 import { gullakX, judgeThrow, TOSS } from "@/lib/toss-sim";
 import { pal, labelSvg } from "@/lib/art";
+import { Amt } from "@/components/art";
 import { SPRING_SNAP } from "@/lib/motion";
 
 export type PlayResult = {
@@ -23,10 +24,20 @@ function arc(cx: number, cy: number, r: number, a0: number, a1: number) {
 }
 
 /** Chakri: segment angle = 360 x probability, no visual minimum. Idle spin while /play is in flight. */
-export function Chakri({ prizes, layout: initial, play, onLanded, lang, calm, lite = false, palette }: { prizes: Prize[]; layout: { prizeId: string; pct: number }[]; play: PlayFn; onLanded: (r: PlayResult, el: HTMLElement | null) => void; lang: Lang; calm: boolean; lite?: boolean; palette: string; initial: string }) {
+export function Chakri({ prizes, layout: initial, play, onLanded, lang, calm, lite = false, palette, autoStart = false }: { prizes: Prize[]; layout: { prizeId: string; pct: number }[]; play: PlayFn; onLanded: (r: PlayResult, el: HTMLElement | null) => void; lang: Lang; calm: boolean; lite?: boolean; palette: string; initial: string; autoStart?: boolean }) {
   const [layout, setLayout] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [win, setWin] = useState<string | null>(null);
+  // where the wheel came to rest: the odds labels turn back upright around it, so none reads upside down
+  const [rest, setRest] = useState(0);
+  const started = useRef(false);
+  // Khelo already means play: the wheel starts turning the moment it appears, one tap in all
+  useEffect(() => {
+    if (autoStart && !started.current) {
+      started.current = true;
+      spin();
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const wheel = useRef<SVGGElement>(null);
   const angle = useRef(0);
   const sparkC = useRef<HTMLCanvasElement>(null);
@@ -100,6 +111,7 @@ export function Chakri({ prizes, layout: initial, play, onLanded, lang, calm, li
     if (calm) {
       angle.current = stop;
       if (wheel.current) wheel.current.style.transform = `rotate(${stop}deg)`;
+      setRest(stop);
       setWin(target);
       onLanded(res, wheel.current as unknown as HTMLElement);
       return;
@@ -109,6 +121,7 @@ export function Chakri({ prizes, layout: initial, play, onLanded, lang, calm, li
     const to = base + 360 * 3 + stop + (stop < cur % 360 ? 360 : 0);
     land = { from: cur, to, start: performance.now(), dur: 2600 };
     mode = "land";
+    setTimeout(() => setRest(to), 2600 + 120);
     setTimeout(() => {
       setWin(target);
       onLanded(res, document.getElementById("gk-win-label"));
@@ -117,7 +130,8 @@ export function Chakri({ prizes, layout: initial, play, onLanded, lang, calm, li
 
   return (
     <div style={{ display: "grid", justifyItems: "center", gap: 12 }}>
-      <div style={{ position: "relative", width: 300, height: 300, maxWidth: "88vw", aspectRatio: "1" }}>
+      {/* sized to the screen, so the wheel and its button fit on one phone screen together */}
+      <div style={{ position: "relative", width: "min(300px, 72vw, 42svh)", aspectRatio: "1" }}>
         <svg viewBox="0 0 300 300" width="100%" height="100%" role="img" aria-label="Chakri">
           <circle cx="152" cy="152" r="146" fill="#D7261E" opacity=".35" />
           <g ref={wheel} style={{ transformOrigin: "150px 150px", transformBox: "view-box" } as React.CSSProperties}>
@@ -128,7 +142,10 @@ export function Chakri({ prizes, layout: initial, play, onLanded, lang, calm, li
               const mid = (s.start + s.end) / 2;
               if (s.end - s.start < 14) return null;
               return (
-                <text key={"t" + i} transform={`rotate(${mid} 150 150)`} x="150" y="40" textAnchor="middle" fontSize="12" fontWeight="800" fill="#1C1210">{s.pct}%</text>
+                <g key={"t" + i} transform={`rotate(${mid} 150 150)`}>
+                  <text x="150" y="50" textAnchor="middle" dominantBaseline="middle" fontSize="13" fontWeight="800" fill="#1C1210"
+                    style={{ transformBox: "fill-box", transformOrigin: "center", transform: `rotate(${-(mid + rest)}deg)`, transition: calm ? undefined : "transform .5s var(--spring-soft)" } as React.CSSProperties}>{s.pct}%</text>
+                </g>
               );
             })}
             <circle cx="150" cy="150" r="22" fill={pal(palette).a} stroke="#1C1210" strokeWidth="3" />
@@ -139,6 +156,11 @@ export function Chakri({ prizes, layout: initial, play, onLanded, lang, calm, li
         </svg>
         <canvas ref={sparkC} width={300} height={300} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none" }} />
       </div>
+      {!win && (
+        <button className="plate red gk-spin" style={{ fontSize: 22, minWidth: 200 }} onClick={spin} disabled={busy}>
+          <span className="f-display">{busy ? (lang === "hi" ? "Ghoom rahi hai" : "Spinning") : lang === "hi" ? "Chakri ghumao" : "Spin the chakri"}</span>
+        </button>
+      )}
       {/* the printed odds slip under the wheel: every segment is its real chance, nothing hidden */}
       <ul className="kraftp" aria-label={lang === "hi" ? "Har inaam ke asli odds" : "The real odds of each prize"} style={{ listStyle: "none", padding: "10px 12px", margin: 0, display: "grid", gap: 4, width: "100%", maxWidth: 340, boxSizing: "border-box", boxShadow: "3px 4px 0 var(--ink)" }}>
         {segs.map((s, i) => (
@@ -149,20 +171,23 @@ export function Chakri({ prizes, layout: initial, play, onLanded, lang, calm, li
           </li>
         ))}
       </ul>
-      {!win && (
-        <button className="plate red" style={{ fontSize: 22, minWidth: 200 }} onClick={spin} disabled={busy}>
-          <span className="f-display">{busy ? (lang === "hi" ? "Ghoom rahi hai" : "Spinning") : lang === "hi" ? "Chakri ghumao" : "Spin the chakri"}</span>
-        </button>
-      )}
     </div>
   );
 }
 
 /** Lottery patti: the result layer is drawn only after the payload is stored, so there is nothing to peek at. */
-export function Patti({ play, onLanded, lang, palette, initial }: { play: PlayFn; onLanded: (r: PlayResult, el: HTMLElement | null) => void; lang: Lang; palette: string; initial: string }) {
+export function Patti({ play, onLanded, lang, palette, initial, autoStart = false }: { play: PlayFn; onLanded: (r: PlayResult, el: HTMLElement | null) => void; lang: Lang; palette: string; initial: string; autoStart?: boolean }) {
   const [res, setRes] = useState<PlayResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
+  const started = useRef(false);
+  // Khelo hands over the ticket straight away: the next touch is the scratch itself
+  useEffect(() => {
+    if (autoStart && !started.current) {
+      started.current = true;
+      start();
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const foil = useRef<HTMLCanvasElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const drawing = useRef(false);
@@ -223,7 +248,7 @@ export function Patti({ play, onLanded, lang, palette, initial }: { play: PlayFn
           <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", textAlign: "center", padding: 10 }}>
             <div>
               <div dangerouslySetInnerHTML={{ __html: labelSvg({ palette, initial, seed: res.playId, w: 120, h: 50, title: initial }) }} style={{ width: 120, height: 50, margin: "0 auto 6px" }} />
-              <p className="f-display" style={{ margin: 0, fontSize: 22, color: "#D7261E" }}>{res.prize ? (lang === "hi" ? res.prize.label_hi : res.prize.label_en) : lang === "hi" ? "Is baar nahi" : "Not this time"}</p>
+              <p className="f-display" style={{ margin: 0, fontSize: 22, color: "#D7261E" }}>{res.prize ? <Amt text={lang === "hi" ? res.prize.label_hi : res.prize.label_en} /> : lang === "hi" ? "Is baar nahi" : "Not this time"}</p>
             </div>
           </div>
         ) : (

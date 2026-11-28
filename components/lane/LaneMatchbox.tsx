@@ -2,7 +2,7 @@
 // The live demo matchbox on the lane. Same choreography as the shop page (sleeve tilts back, tray
 // slides up, bulbs light left to right), and the tray holds the demo shop's real prizes and odds.
 import { useEffect, useRef, useState } from "react";
-import { Bulbs, Label } from "@/components/art";
+import { Amt, Bulbs, Label } from "@/components/art";
 
 type Prize = { label: string; pct: number; remaining: number | null };
 
@@ -50,7 +50,7 @@ export default function LaneMatchbox({ slug, initial, palette, sleeve, prizes, t
             {prizes.length === 0 && <p className="f-chalk" style={{ fontSize: 17, margin: "8px 0" }}>Agla khel jald.</p>}
             {prizes.slice(0, 4).map((p, i) => (
               <div key={i} className="f-chalk lane-line" style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 16, padding: "2px 0", animationDelay: `${out ? 500 + i * 90 : 0}ms` }}>
-                <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.label}</span>
+                <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}><Amt text={p.label} /></span>
                 <span style={{ color: "#F4B400", whiteSpace: "nowrap" }}>{p.pct}%</span>
               </div>
             ))}

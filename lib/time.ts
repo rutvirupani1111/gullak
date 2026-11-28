@@ -31,6 +31,17 @@ export function nextPlayAt(period: string, endsAt: Date, d = new Date()): string
   const daysToMon = ((8 - p.dow) % 7) || 7;
   return new Date(Date.UTC(p.y, p.m, p.d + daysToMon) - OFFSET).toISOString();
 }
+/** Open hours may cross midnight: 6 pm to 1 am is open from 18:00 and until 01:00 the next morning. */
+export function isOpenAt(m: number, open: number, close: number) {
+  return close > open ? m >= open && m < close : m >= open || m < close;
+}
+/** The next time the shop's local clock reads this minute of the day. */
+export function nextLocalMinute(minute: number, d = new Date()): string {
+  const p = localParts(d);
+  let t = Date.UTC(p.y, p.m, p.d) - OFFSET + minute * 60000;
+  if (t <= d.getTime()) t += 86400000;
+  return new Date(t).toISOString();
+}
 export function minuteLabel(m: number) {
   const h = Math.floor(m / 60) % 24;
   const mm = m % 60;

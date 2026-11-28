@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Bulbs, GullakArt, Keeper, Label, type KeeperT } from "@/components/art";
+import { Amt, Bulbs, GullakArt, Keeper, Label, type KeeperT } from "@/components/art";
 import { sha256, utf8, leadingZeroBits, b64ToBytes } from "@/lib/sha256";
 import { pal, textOn, moharSvg } from "@/lib/art";
 import { idbPut, idbReplace } from "@/lib/idb";
@@ -50,6 +50,8 @@ const T = {
   geoNo: { hi: "जगह नहीं मिली। फ़ोन में location चालू करके दुकान पर दोबारा खेलो दबाओ।", hinglish: "Jagah nahi mili. Phone mein location on karke dukaan par dobara Khelo dabao.", en: "Could not get your location. Turn location on and press Play again at the shop." },
   geoWait: { hi: "जगह देख रहे हैं...", hinglish: "Jagah dekh rahe hain...", en: "Checking where you are..." },
   howto: { hi: "1. डिब्बा खोलो  2. खेलो  3. जीता कूपन काउंटर पर दिखाओ", hinglish: "1. Dibba kholo  2. Khelo  3. Jeeta coupon counter par dikhao", en: "1. Open the box  2. Play  3. Show the coupon you win at the counter" },
+  inside: { hi: "इनाम अंदर है", hinglish: "Inaam andar hai", en: "Prizes inside" },
+  langPick: { hi: "भाषा", hinglish: "Bhasha", en: "Language" },
 };
 
 async function solvePow(nonce: string, bits: number, signal: { stop: boolean }): Promise<string> {
@@ -101,6 +103,9 @@ export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?
   const shutRef = useRef(false);
   const [shut, setShut] = useState<string | null>(null);
   const btn = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const gameRef = useRef<HTMLDivElement>(null);
+  const scanSrc = query.lqt ? "live" : query.cb ? "comeback" : query.src === "poster" ? "poster" : "direct";
   const gullakRef = useRef<HTMLButtonElement>(null);
   const powSig = useRef({ stop: false });
   const geoRef = useRef<{ lat: number; lng: number; acc: number } | undefined>(undefined);
@@ -125,7 +130,7 @@ export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?
     const h = new Date(Date.now() + 330 * 60000).getUTCHours();
     setDusk(h >= 18 || h < 6);
     try {
-      navigator.sendBeacon?.(`/api/v1/s/${shop.slug}/scan`, new Blob([JSON.stringify({ src: query.lqt ? "live" : query.cb ? "comeback" : query.src === "poster" ? "poster" : "direct", lqt: query.lqt })], { type: "application/json" }));
+      navigator.sendBeacon?.(`/api/v1/s/${shop.slug}/scan`, new Blob([JSON.stringify({ src: scanSrc, lqt: query.lqt })], { type: "application/json" }));
     } catch {}
     fetch("/api/v1/wallet").then((r) => r.json()).then((w) => {
       setCount(w.coupons.filter((c: { status: string }) => c.status === "issued").length);
@@ -139,7 +144,7 @@ export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?
   };
   const loadReady = useCallback(async (attempt = 0): Promise<void> => {
     try {
-      const r = await fetch(`/api/v1/s/${shop.slug}/ready`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ lqt: query.lqt, comebackToken: query.cb, giftToken: giftTok() }) });
+      const r = await fetch(`/api/v1/s/${shop.slug}/ready`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ src: scanSrc, lqt: query.lqt, comebackToken: query.cb, giftToken: giftTok() }) });
       if (!r.ok) throw new Error(String(r.status));
       const d: Ready = await r.json();
       setNetErr(false);
@@ -190,6 +195,18 @@ export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?
     let y0 = 0;
     const onWheel = (e: WheelEvent) => e.deltaY > 4 && open();
     const onKey = (e: KeyboardEvent) => {
+      // focus stays inside the matchbox until it opens: Tab wraps around its own controls
+      if (e.key === "Tab" && dialogRef.current) {
+        const f = [...dialogRef.current.querySelectorAll<HTMLElement>("a[href], button:not([disabled])")].filter((x) => x.offsetParent !== null);
+        if (!f.length) return;
+        const i = f.indexOf(document.activeElement as HTMLElement);
+        if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+        else if (!e.shiftKey && (i === -1 || i === f.length - 1)) { e.preventDefault(); f[0].focus(); }
+        return;
+      }
+      // Space and Enter on a language button or a link press that control, not the box
+      const tgt = e.target as HTMLElement | null;
+      if ((e.key === " " || e.key === "Enter") && tgt && tgt !== btn.current && tgt.closest?.("button, a")) return;
       if (["ArrowDown", "PageDown", " ", "Enter", "End"].includes(e.key)) {
         e.preventDefault();
         open();
@@ -209,6 +226,13 @@ export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?
       removeEventListener("touchmove", tm);
     };
   }, [box, open]);
+
+  // after Khelo the game is brought to the middle of the screen, so the wheel and its button are both in view
+  useEffect(() => {
+    if (phase !== "game") return;
+    const r = requestAnimationFrame(() => gameRef.current?.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" }));
+    return () => cancelAnimationFrame(r);
+  }, [phase, calm]);
 
   useEffect(() => {
     const replay = () => {
@@ -382,7 +406,9 @@ export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?
         <div className="demo-ribbon"><div>Demo dukaan: yeh asli dukaan nahi hai</div></div>
       )}
       {/* fixed above the matchbox too, so a regular standing at the counter reaches the coupon in one tap */}
-      {pinned && phase !== "done" && <><PinnedRibbon id={pinned.id} expiresAt={pinned.expiresAt} label={t("show")} /><div aria-hidden="true" style={{ height: 47 }} /></>}
+      {pinned && phase !== "done" && <>{box === "open" && <PinnedRibbon id={pinned.id} expiresAt={pinned.expiresAt} label={t("show")} />}<div aria-hidden="true" style={{ height: 47 }} /></>}
+      {/* while the matchbox is shut, everything behind it is inert: no focus, no taps, nothing read aloud */}
+      <div inert={box !== "open"}>
       <header className="wrap" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingTop: 10, paddingBottom: 6 }}>
         <button className="plate small ghost" aria-label="Matchbox dobara kholo" onClick={() => dispatchEvent(new Event("gk-replay-box"))} style={{ "--pb": p.a } as React.CSSProperties}>
           <span className="f-display" style={{ fontSize: 20, color: textOn(p.a) }}>{shop.initial}</span>
@@ -415,7 +441,7 @@ export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?
               {ready?.prizes.map((pz, i) => (
                 <div key={pz.id} className="f-chalk" style={{ padding: "4px 0", opacity: pz.remaining === 0 ? 0.4 : 1, animation: box === "open" ? `rise .4s var(--spring-soft) ${120 + i * 70}ms both` : undefined }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8, fontSize: 18, lineHeight: 1.15 }}>
-                    <span style={{ textDecoration: pz.remaining === 0 ? "line-through" : undefined, minWidth: 0 }}>{prizeName(pz)}</span>
+                    <span style={{ textDecoration: pz.remaining === 0 ? "line-through" : undefined, minWidth: 0 }}><Amt text={prizeName(pz)} /></span>
                     <span style={{ whiteSpace: "nowrap", color: "#F4B400" }}>{pz.pct}%</span>
                   </div>
                   <div style={{ fontSize: 14, opacity: 0.75 }}>{pz.remaining !== null ? `${pz.remaining} ${t("left")}` : t("always")}</div>
@@ -457,9 +483,9 @@ export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?
               </div>
             )}
             {ready?.eligible && c && phase !== "counter" && (
-              <div className="rise">
-                {c.game === "chakri" && <Chakri prizes={ready.prizes} layout={ready.layout} play={play} onLanded={landed} lang={glang} calm={calm} lite={lite} palette={shop.palette} initial={shop.initial} />}
-                {c.game === "patti" && <Patti play={play} onLanded={landed} lang={glang} palette={shop.palette} initial={shop.initial} />}
+              <div className="rise" ref={gameRef}>
+                {c.game === "chakri" && <Chakri autoStart prizes={ready.prizes} layout={ready.layout} play={play} onLanded={landed} lang={glang} calm={calm} lite={lite} palette={shop.palette} initial={shop.initial} />}
+                {c.game === "patti" && <Patti autoStart play={play} onLanded={landed} lang={glang} palette={shop.palette} initial={shop.initial} />}
                 {c.game === "toss" && <Toss play={play} onLanded={landed} lang={glang} seed={ready.tossSeed} calm={calm} />}
               </div>
             )}
@@ -473,7 +499,7 @@ export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?
                         <div className="mohar-press" dangerouslySetInnerHTML={{ __html: moharSvg(result.sig, shop.palette, shop.initial) }} />
                       </div>
                     )}
-                    <p className="f-display" style={{ fontSize: 28, margin: 0, color: "var(--press-red)" }}>{prizeName(result.prize!)}</p>
+                    <p className="f-display" style={{ fontSize: 28, margin: 0, color: "var(--press-red)" }}><Amt text={prizeName(result.prize!)} /></p>
                     <p style={{ margin: "6px 0 12px" }}>{t("won")}</p>
                   </>
                 ) : (
@@ -506,19 +532,30 @@ export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?
         </div>
       </section>
 
-      {/* docked gullak, on every customer screen */}
-      <button ref={gullakRef} aria-label={`${t("wallet")} (${count})`} onClick={() => (location.href = "/w")}
-        style={{ position: "fixed", right: 12, bottom: "max(12px, env(safe-area-inset-bottom))", width: 56, height: 56, background: "none", border: 0, padding: 0, zIndex: 50, viewTransitionName: "gullak" } as React.CSSProperties}>
+      {/* docked gullak, on every customer screen. It steps aside while the game is on, and comes back to catch the coin. */}
+      <button ref={gullakRef} aria-label={`${t("wallet")} (${count})`} onClick={() => (location.href = "/w")} tabIndex={phase === "game" ? -1 : undefined} aria-hidden={phase === "game" ? true : undefined}
+        style={{ position: "fixed", right: 12, bottom: "max(12px, env(safe-area-inset-bottom))", width: 56, height: 56, background: "none", border: 0, padding: 0, zIndex: 50, viewTransitionName: "gullak", opacity: phase === "game" ? 0 : 1, transform: phase === "game" ? "translateY(24px)" : "none", pointerEvents: phase === "game" ? "none" : undefined, transition: "opacity .25s, transform .35s var(--spring-soft)" } as React.CSSProperties}>
         <GullakArt size={56} />
         <span className="f-mono" style={{ position: "absolute", top: -4, right: -4, minWidth: 24, height: 24, borderRadius: 12, background: "var(--press-red)", color: "#fff", border: "2px solid var(--ink)", fontWeight: 700, fontSize: 13, display: "grid", placeItems: "center" }}>{count}</span>
       </button>
+      </div>
 
       {/* C1: the matchbox overlay */}
       {box !== "open" && (
-        <div role="dialog" aria-modal="true" aria-label={shop.name} onClick={open}
+        <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={shop.name} onClick={open}
           style={{ position: "fixed", inset: 0, zIndex: 80, display: "grid", placeItems: "center", background: dusk ? "#2A1A12" : "#E9D9B5", perspective: 1400,
             transition: opening ? `opacity ${calm ? 250 : 400}ms ease ${calm ? 0 : repeat ? 0 : 1000}ms` : undefined, opacity: opening ? 0 : 1 }}>
           <div style={{ position: "absolute", inset: 0, opacity: 0.18 }} className="halftone" />
+          {pinned && phase !== "done" && <PinnedRibbon id={pinned.id} expiresAt={pinned.expiresAt} label={t("show")} />}
+          {/* the language is chosen on the box's own screen, before it opens */}
+          <div role="group" aria-label={t("langPick")} onClick={(e) => e.stopPropagation()}
+            style={{ position: "absolute", top: pinned && phase !== "done" ? 56 : 12, right: 12, display: "flex", gap: 6, zIndex: 2 }}>
+            {LANGS.map(([l, label]) => (
+              <button key={l} className={"plate small " + (lang === l ? "" : "ghost")} aria-pressed={lang === l} onClick={() => { setLang(l); try { localStorage.setItem("gk.lang", l); } catch {} }}>
+                {label}
+              </button>
+            ))}
+          </div>
           <div style={{ textAlign: "center", position: "relative", width: "min(88vw, 420px)" }}>
             <h1 className="f-display truck" style={{ fontSize: "clamp(32px, 10vw, 50px)", margin: "0 0 14px", color: p.a, ["--sh" as string]: p.b, lineHeight: 1 }}>
               {shop.name_local ?? shop.name}
@@ -528,7 +565,7 @@ export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?
               <div style={{ position: "absolute", inset: "6% 4%", background: "#E2CDA2", border: "3px solid var(--ink)",
                 transform: opening && !calm ? "translateY(-62%)" : repeat ? "translateY(-22%)" : "none", transition: `transform ${repeat ? 400 : 900}ms var(--ease-hero)` }}>
                 <div style={{ position: "absolute", inset: 8, border: "2px dashed #6E2C17", display: "grid", placeItems: "center" }}>
-                  <span className="f-chalk" style={{ fontSize: 20 }}>{repeat ? `Visit ${Math.max(2, ready?.visitN ?? 2)}` : "Inaam andar hai"}</span>
+                  <span className="f-chalk" style={{ fontSize: 20 }}>{repeat ? `Visit ${Math.max(2, ready?.visitN ?? 2)}` : t("inside")}</span>
                 </div>
               </div>
               {/* sleeve */}
@@ -612,7 +649,7 @@ function PinnedRibbon({ id, expiresAt, label }: { id: string; expiresAt: string;
   const d = Math.floor(ms / 86400000), h = Math.floor((ms % 86400000) / 3600000), m = Math.floor((ms % 3600000) / 60000);
   const left = now === null ? "" : d ? `${d} din ${h} ghante` : `${h}h ${m}m`;
   return (
-    <a href={`/w/${id}`} className="pin-ribbon" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 10, minHeight: 44, background: "var(--press-red)", color: "#FFF6E0", fontWeight: 800, textDecoration: "none", borderBottom: "3px solid var(--ink)", position: "fixed", top: 0, left: 0, right: 0, zIndex: 85, padding: "0 12px" }}>
+    <a href={`/w/${id}`} className="pin-ribbon" onClick={(e) => e.stopPropagation()} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 10, minHeight: 44, background: "var(--press-red)", color: "#FFF6E0", fontWeight: 800, textDecoration: "none", borderBottom: "3px solid var(--ink)", position: "fixed", top: 0, left: 0, right: 0, zIndex: 85, padding: "0 12px" }}>
       <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11" fill="#F4B400" stroke="#1C1210" strokeWidth="2" strokeDasharray="3 2" /><circle cx="13" cy="13" r="6" fill="none" stroke="#1C1210" strokeWidth="1.5" /></svg>
       <span>{label}</span>
       {left && <span className="f-mono" style={{ fontWeight: 400, fontSize: 13, opacity: 0.9 }}>{left} bache</span>}

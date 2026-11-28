@@ -57,9 +57,10 @@ export default async function Lane() {
         <div className="lane-sky"><Sky /></div>
         <div className="lane-bulbs"><Bulbs lit n={14} stagger={70} delay={300} /></div>
         <div className="wrap lane-title">
-          <p className="f-serif" style={{ margin: 0, fontWeight: 700, fontSize: 18, color: "#1C1210" }}>गुल्लक</p>
+          <p className="f-serif lane-strip small">गुल्लक</p>
           <h1 className="f-display truck" style={{ fontSize: "clamp(64px, 19vw, 132px)", lineHeight: 0.92, margin: "0 0 6px", color: "#F5E9CF", ["--sh" as string]: "#D7261E" }}>Gullak</h1>
-          <p className="f-serif" style={{ margin: 0, fontSize: "clamp(20px, 5.4vw, 28px)", fontWeight: 700, color: "#1C1210" }}>Dukaan ka khel, counter ka thappa.</p>
+          {/* the line is printed on its own pasted paper strip, so no rooftop, kite string or spire can run through the words */}
+          <p className="f-serif lane-strip">Dukaan ka khel, counter ka thappa.</p>
           {/* a handbill pasted on the wall: the words sit on paper, never on the busy rooftops */}
           <div className="handbill">
             <p style={{ margin: 0, fontWeight: 600 }}>

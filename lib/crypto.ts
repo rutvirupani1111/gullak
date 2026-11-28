@@ -82,3 +82,6 @@ export function subnet(ip: string): string {
   if (ip.includes(":")) return ip.split(":").slice(0, 4).join(":") + "::/56";
   return ip.split(".").slice(0, 3).join(".") + ".0/24";
 }
+
+/** Rate-limit keys never hold a raw address: an HMAC of the IP, cut short. */
+export const ipKey = (ip: string) => appHmac("rk:" + ip).toString("base64url").slice(0, 22);

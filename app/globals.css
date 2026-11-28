@@ -120,7 +120,34 @@ body {
 .guide p { margin: 2px 0 0; }
 .help { margin: 6px 0 0; max-width: 680px; line-height: 1.45; }
 .help small { display: block; color: inherit; opacity: .78; font-size: 14px; margin-top: 2px; }
-.owner-nav { mask-image: linear-gradient(90deg, #000 85%, transparent); -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); }
+/* owner menu: the shop name row scrolls away, the menu row stays. The strip fades only on a side that has more links. */
+.owner-head { background: var(--ink); color: var(--newsprint); }
+.owner-bar { position: sticky; top: 0; z-index: 20; background: var(--ink); color: var(--newsprint); border-top: 1px solid rgba(245, 233, 207, .18); box-shadow: 0 3px 0 rgba(28, 18, 16, .35); }
+.owner-nav { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; scroll-padding-inline: 32px; overscroll-behavior-x: contain; --fl: #000; --fr: #000; mask-image: linear-gradient(90deg, var(--fl), #000 28px, #000 calc(100% - 28px), var(--fr)); -webkit-mask-image: linear-gradient(90deg, var(--fl), #000 28px, #000 calc(100% - 28px), var(--fr)); }
+.owner-nav::-webkit-scrollbar { display: none; }
+.owner-nav[data-l="1"] { --fl: transparent; }
+.owner-nav[data-r="1"] { --fr: transparent; }
+.owner-nav a { flex: none; display: flex; align-items: center; min-height: 44px; padding: 0 10px; white-space: nowrap; font-weight: 700; font-size: 14px; text-decoration: none; color: var(--newsprint); }
+.owner-nav a[aria-current=page] { background: var(--haldi); color: var(--ink); }
+.owner-nav a.out { color: var(--haldi); }
+/* sticky menu: a jump link or a focused control never lands under it */
+html { scroll-padding-top: 60px; }
+
+/* the tin switch: the whole row is the target, the switch itself is a pressed tin tab */
+.tog-row { display: flex; gap: 12px; align-items: center; min-height: 48px; padding: 4px 6px; margin: 0 -6px; font-weight: 600; cursor: pointer; }
+.tog-row:has(input:disabled) { cursor: wait; opacity: .7; }
+input.tog { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 54px; height: 32px; margin: 0; border: 2.5px solid var(--ink); background: var(--kraft); box-shadow: 2px 2px 0 var(--ink); cursor: inherit; transition: background var(--t-quick); }
+input.tog::before { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; background: var(--newsprint); border: 2px solid var(--ink); transition: transform 260ms var(--spring-snap), background var(--t-quick); }
+input.tog:checked { background: var(--paan); }
+input.tog:checked::before { transform: translateX(22px); background: var(--haldi); }
+input.tog:focus-visible { outline: 2px solid var(--haldi); outline-offset: 2px; }
+
+/* rupee amounts inside handwritten text: the chalk font has no proper rupee sign, so the amount is set in the body face */
+.amt { font-family: var(--f-body), "Noto Sans", sans-serif; font-weight: 600; font-size: .9em; letter-spacing: 0; white-space: nowrap; }
+
+/* a ruled ledger page: each 32px line has its blue rule just under the text */
+.ledger { background-image: repeating-linear-gradient(transparent 0 var(--rule, 25px), #b8c6d6 var(--rule, 25px) calc(var(--rule, 25px) + 1px), transparent calc(var(--rule, 25px) + 1px) 32px); background-size: 100% 32px; padding: 0 0 8px; }
+.ledger > * { line-height: 32px; margin: 0; }
 .skel { animation: skel 1.4s ease-in-out infinite; background: rgba(28, 18, 16, .12); }
 .rise { animation: rise .45s var(--spring-soft) both; }
 
@@ -136,6 +163,8 @@ body {
 .lane-sky svg { display: block; }
 .lane-bulbs { position: relative; z-index: 2; }
 .lane-title { position: relative; z-index: 2; padding-top: 4px; padding-bottom: 150px; }
+.lane-strip { display: inline-block; margin: 0; padding: 2px 12px 3px; font-weight: 700; font-size: clamp(20px, 5.4vw, 28px); line-height: 1.25; color: var(--ink); background: #F5E9CF; border: 2.5px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); transform: rotate(-.8deg); }
+.lane-strip.small { font-size: 17px; padding: 0 8px; margin-bottom: 6px; transform: rotate(1.2deg); box-shadow: 3px 3px 0 var(--ink); }
 .handbill { position: relative; margin-top: 14px; max-width: 520px; padding: 16px 14px 14px; background: #F5E9CF; color: var(--ink); border: 2.5px solid var(--ink); box-shadow: 5px 6px 0 var(--ink); transform: rotate(-.6deg); }
 .handbill::before { content: ""; position: absolute; top: -10px; left: 50%; width: 76px; height: 18px; margin-left: -38px; background: rgba(226, 205, 162, .9); border: 1px solid rgba(28, 18, 16, .35); transform: rotate(2deg); }
 .lane-parapet { position: absolute; left: 0; right: 0; bottom: 0; height: 26px; background: #8E9B94; border-top: 3px solid var(--ink); z-index: 3; }

@@ -3,13 +3,14 @@ import { route, body, ok, fail } from "@/lib/http";
 import { admin, withShop } from "@/lib/db";
 import { ownerShop } from "@/lib/session";
 import { PALETTES } from "@/lib/art";
+import { KEEPER } from "@/lib/server/shop";
 
 const S = z.object({
   name: z.string().trim().min(2).max(60).optional(), name_local: z.string().trim().max(60).nullable().optional(),
   address: z.string().trim().min(3).max(140).optional(), city: z.string().trim().min(2).max(40).optional(),
   language: z.enum(["hi", "en", "hinglish"]).optional(), palette: z.string().refine((p) => p in PALETTES).optional(),
   initial: z.string().trim().min(1).max(2).optional(),
-  keeper: z.object({ face: z.string().max(10), head: z.string().max(10), stache: z.string().max(10), specs: z.boolean(), prop: z.string().max(10) }).optional(),
+  keeper: KEEPER.optional(),
 });
 type Ctx = { params: Promise<{ id: string }> };
 

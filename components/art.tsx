@@ -151,3 +151,11 @@ export function Marigolds({ n = 14 }: { n?: number }) {
 }
 
 export const apronOf = (palette: string) => pal(palette).b;
+
+/** Handwritten text with its rupee amounts set in the body face, since the chalk and display fonts draw the ₹ sign badly
+ *  ("Agli baar ₹2 off" read "Agli baar ₹ off"). Everything else keeps the hand. */
+export function Amt({ text }: { text: string }) {
+  const parts = text.split(/(₹\s?[\d.,]+)/);
+  if (parts.length === 1) return <>{text}</>;
+  return <>{parts.map((p, i) => (i % 2 ? <span key={i} className="amt">{p}</span> : p))}</>;
+}

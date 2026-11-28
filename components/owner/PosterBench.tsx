@@ -60,11 +60,13 @@ function wrap(g: CanvasRenderingContext2D, text: string, max: number) {
 
 function drawStall(g: CanvasRenderingContext2D, kind: string, x: number, y: number, w: number, h: number, a: string, b: string) {
   g.save();
-  g.translate(x, y);
-  g.lineWidth = Math.max(3, w / 120);
+  // every stall drawing is at most 400 x 380 units tall (the tapri's steam is the highest point): fit both, centre it, clip to its band
+  g.beginPath(); g.rect(x, y, w, h); g.clip();
+  const s = Math.min(w / 400, h / 380);
+  g.translate(x + (w - 400 * s) / 2, y);
+  g.lineWidth = Math.max(3, (400 * s) / 120);
   g.strokeStyle = INK;
   g.lineJoin = "round";
-  const s = w / 400;
   g.scale(s, s);
   const H = h / s;
   const fillStroke = (fill: string) => { g.fillStyle = fill; g.fill(); g.stroke(); };
@@ -127,14 +129,16 @@ export default function PosterBench({ shop, qr, qrText, url }: { shop: Shop; qr:
   const p = pal(shop.palette);
 
   const paint = useCallback(async (c: HTMLCanvasElement, scale: number) => {
+    const display = fam("--f-display", "sans-serif"), body = fam("--f-body", "'Nirmala UI', sans-serif"), mono = fam("--f-mono", "monospace"), serif = fam("--f-serif", "serif");
+    const copy = COPY[lang];
+    const sample = [shop.name, shop.name_local ?? "", copy.head, copy.sub, copy.foot, url, shop.address].join(" ");
+    await Promise.all([`700 40px ${mono}`, `40px ${display}`, `500 40px ${serif}`, `600 40px ${body}`, `700 40px ${body}`].map((f) => document.fonts.load(f, sample).catch(() => [])));
     await document.fonts.ready;
     const W = Math.round(tpl.w * scale), H = Math.round(tpl.h * scale);
     c.width = W; c.height = H;
     const g = c.getContext("2d")!;
     const qrImg = await loadImg("data:image/svg+xml;charset=utf-8," + encodeURIComponent(qr));
     const ph = photo ? await loadImg(photo) : null;
-    const display = fam("--f-display", "sans-serif"), body = fam("--f-body", "'Nirmala UI', sans-serif"), mono = fam("--f-mono", "monospace"), serif = fam("--f-serif", "serif");
-    const copy = COPY[lang];
     const boxes: { x: number; y: number; s: number; rot: boolean }[] = [];
     const panel = (pw: number, ph2: number) => {
       const u = pw / 100;
@@ -187,13 +191,15 @@ export default function PosterBench({ shop, qr, qrText, url }: { shop: Shop; qr:
         for (let k = 0; k < 8; k++) { g.beginPath(); g.arc(cx + Math.cos(k * 0.785) * u * 1.4, cy + Math.sin(k * 0.785) * u * 1.4, u * 1.1, 0, Math.PI * 2); g.fillStyle = "#FF7A1A"; g.fill(); g.stroke(); }
         g.beginPath(); g.arc(cx, cy, u * 1, 0, Math.PI * 2); g.fillStyle = "#F4B400"; g.fill();
       });
-      y = qy + qs + u * 6;
-      g.font = `700 ${u * 3.4}px ${mono}`; g.fillStyle = INK; g.fillText(url, pw / 2, y);
-      y += u * 4.4;
-      g.font = `500 ${u * 2.6}px ${serif}`;
+      y = qy + qs + u * 8.5;
+      g.fillStyle = INK;
+      fitText(g, url, (px) => `700 ${px}px ${mono}`, pw * 0.82, u * 3.2);
+      g.fillText(url, pw / 2, y);
+      y += u * 4.6;
+      fitText(g, `${shop.address}, ${shop.city}`.slice(0, 70), (px) => `500 ${px}px ${serif}`, pw * 0.86, u * 2.6);
       g.fillText(`${shop.address}, ${shop.city}`.slice(0, 70), pw / 2, y);
-      // stall art or the owner's photo fills the rest
-      const top = y + u * 3, bottom = ph2 - u * 10, sh = bottom - top;
+      // stall art or the owner's photo fills what is left, starting below a clear gap
+      const top = y + u * 4, bottom = ph2 - u * 10, sh = bottom - top;
       if (sh > u * 12) {
         const sw = Math.min(pw * 0.7, sh * 1.6);
         if (ph) {
@@ -315,13 +321,13 @@ export default function PosterBench({ shop, qr, qrText, url }: { shop: Shop; qr:
   const ratio = tpl.w / tpl.h;
   return (
     <main style={{ background: "linear-gradient(#5b3519, #4a2a13)", minHeight: "calc(100dvh - 52px)" }}>
-      <div className="wrap" style={{ padding: "18px 16px 60px", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))", gap: 22, alignItems: "start" }}>
+      <div className="wrap" style={{ padding: "18px 16px 0", color: "var(--newsprint)" }}>
+        <h1 className="f-display" style={{ fontSize: "clamp(30px, 7vw, 44px)", margin: 0, color: "var(--haldi)" }}>Poster</h1>
+        <p className="f-serif" style={{ margin: "2px 0 0", fontWeight: 700 }}>Painter ka bench</p>
+        <Help hi="Is poster ka QR grahak scan karte hain. Kaagaz aur bhaasha chuno, PDF lo, print karke counter ke paas chipkao." en="Customers scan this poster's QR. Pick a paper size and language, download the PDF, print it and stick it near your counter." />
+      </div>
+      <div className="wrap bench" style={{ padding: "14px 16px 60px" }}>
         <section style={{ color: "var(--newsprint)", display: "grid", gap: 14 }}>
-          <div>
-            <h1 className="f-display" style={{ fontSize: "clamp(30px, 7vw, 44px)", margin: 0, color: "var(--haldi)" }}>Poster</h1>
-            <p className="f-serif" style={{ margin: "2px 0 0", fontWeight: 700 }}>Painter ka bench</p>
-            <Help hi="Is poster ka QR grahak scan karte hain. Kaagaz aur bhaasha chuno, PDF lo, print karke counter ke paas chipkao." en="Customers scan this poster's QR. Pick a paper size and language, download the PDF, print it and stick it near your counter." />
-          </div>
           <Group label="1. Kaagaz">
             {TPL.map((t) => <button key={t.id} className={"plate small " + (tpl.id === t.id ? "" : "ghost")} aria-pressed={tpl.id === t.id} onClick={() => setTpl(t)}>{t.label}</button>)}
           </Group>
@@ -345,8 +351,8 @@ export default function PosterBench({ shop, qr, qrText, url }: { shop: Shop; qr:
           {check && <p role="status" className="paper" style={{ padding: 10, margin: 0 }}>{check}</p>}
         </section>
         {/* the creased paper on the bench */}
-        <section aria-label="Poster ka namoona" style={{ position: "relative", padding: "10px 0" }}>
-          <div style={{ position: "relative", width: ratio >= 1 ? "100%" : `min(100%, ${Math.round(ratio * 620)}px)`, margin: "0 auto", aspectRatio: `${tpl.w} / ${tpl.h}`, boxShadow: "8px 10px 0 rgba(0,0,0,.45)", transform: "rotate(-1.2deg)" }}>
+        <section aria-label="Poster ka namoona" className="bench-preview" style={{ position: "relative", padding: "10px 0" }}>
+          <div className="bench-paper" style={{ ["--pw" as string]: ratio >= 1 ? "100%" : `min(100%, ${Math.round(ratio * 620)}px)`, ["--ratio" as string]: ratio, position: "relative", margin: "0 auto", aspectRatio: `${tpl.w} / ${tpl.h}`, boxShadow: "8px 10px 0 rgba(0,0,0,.45)", transform: "rotate(-1.2deg)" }}>
             <canvas ref={canvas} style={{ width: "100%", height: "100%", display: "block" }} />
             <svg viewBox="0 0 100 100" preserveAspectRatio="none" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", mixBlendMode: "multiply" }} aria-hidden="true">
               <defs>
@@ -357,16 +363,28 @@ export default function PosterBench({ shop, qr, qrText, url }: { shop: Shop; qr:
             </svg>
           </div>
           {/* brushes and a paint tin on the bench */}
-          <svg viewBox="0 0 300 60" width="100%" height="60" aria-hidden="true" style={{ display: "block", marginTop: 16 }}>
+          <svg className="bench-tools" viewBox="0 0 300 60" width="100%" height="60" aria-hidden="true" style={{ display: "block", marginTop: 16 }}>
             <rect x="10" y="20" width="44" height="36" fill="#8E9B94" stroke={INK} strokeWidth="2.5" /><ellipse cx="32" cy="20" rx="22" ry="6" fill={p.a} stroke={INK} strokeWidth="2.5" />
             <path d="M80 50 L200 34" stroke="#C98A5B" strokeWidth="7" strokeLinecap="round" /><path d="M200 34 L226 30" stroke={INK} strokeWidth="9" strokeLinecap="round" />
             <path d="M90 58 L230 52" stroke="#C98A5B" strokeWidth="5" strokeLinecap="round" /><path d="M230 52 L250 51" stroke={p.b} strokeWidth="7" strokeLinecap="round" />
           </svg>
         </section>
       </div>
+      <style>{BENCH_CSS}</style>
     </main>
   );
 }
+
+const BENCH_CSS = `
+.bench { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+.bench-paper { width: var(--pw); }
+@media (max-width: 759px) {
+  .bench { grid-template-columns: minmax(0, 1fr); }
+  /* on a phone the poster comes first, sized to stay on screen, so each choice shows its result right above it */
+  .bench-preview { order: -1; padding-top: 0 !important; }
+  .bench-paper { width: min(var(--pw), calc(var(--ratio) * 40svh)); }
+  .bench-tools { display: none !important; }
+}`;
 
 function Group({ label, children }: { label: string; children: React.ReactNode }) {
   return (

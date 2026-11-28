@@ -1,16 +1,12 @@
 "use client";
 import { useRef, useState } from "react";
 import { Keeper, Label } from "@/components/art";
-import { PALETTES, pal } from "@/lib/art";
-import { api, Help } from "./Small";
+import { pal } from "@/lib/art";
+import { api, Help, KeeperPicker, PaletteSwatches } from "./Small";
 
 type Shop = { id: string; slug: string; name: string; name_local: string | null; address: string; city: string; language: string; palette: string; initial: string; keeper: { face: string; head: string; stache: string; specs: boolean; prop: string }; is_demo: boolean };
 type Key = { kv: number; created_at: string; retired_at: string | null };
 
-const HEADS = ["topi", "pagdi", "dupatta", "cap", "bun", "none"];
-const STACHES = ["handlebar", "thin", "none"];
-const PROPS = ["kettle", "ladle", "steamer", "tawa", "scissors", "ledger"];
-const FACES = ["round", "long", "square"];
 
 /** Settings: every change saves on its own, shows at once, and can be taken back for 6 seconds. */
 export default function Settings({ d }: { d: { shop: Shop; keys: Key[] } }) {
@@ -74,26 +70,13 @@ export default function Settings({ d }: { d: { shop: Shop; keys: Key[] } }) {
 
         <fieldset className="kraftp" style={{ padding: 16, boxShadow: "4px 5px 0 var(--ink)" }}>
           <legend className="f-serif" style={{ fontWeight: 700, fontSize: 18, background: "var(--kraft)", padding: "0 6px", border: "2px solid var(--ink)" }}>Rang ki jodi</legend>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 10 }}>
-            {Object.entries(PALETTES).map(([key, v]) => (
-              <button type="button" key={key} aria-pressed={s.palette === key} aria-label={v.name} onClick={() => s.palette !== key && save({ palette: key }, "Rang")}
-                style={{ height: 52, border: "2.5px solid var(--ink)", background: v.a, position: "relative", cursor: "pointer", boxShadow: s.palette === key ? "0 0 0 3px var(--haldi), 3px 3px 0 var(--ink)" : "3px 3px 0 var(--ink)", transform: s.palette === key ? "translateY(-3px)" : "none", transition: "transform .3s var(--spring-snap)" }}>
-                <span style={{ position: "absolute", right: 6, bottom: 6, width: 18, height: 18, borderRadius: 9, background: v.b, border: "2px solid var(--ink)" }} />
-              </button>
-            ))}
-          </div>
+          <PaletteSwatches value={s.palette} onPick={(key) => save({ palette: key }, "Rang")} />
         </fieldset>
 
         <fieldset className="kraftp" style={{ padding: 16, display: "grid", gap: 8, boxShadow: "4px 5px 0 var(--ink)" }}>
           <legend className="f-serif" style={{ fontWeight: 700, fontSize: 18, background: "var(--kraft)", padding: "0 6px", border: "2px solid var(--ink)" }}>Dukaandaar</legend>
-          {([["Chehra", FACES, "face"], ["Sar", HEADS, "head"], ["Moonchh", STACHES, "stache"], ["Haath mein", PROPS, "prop"]] as const).map(([l, opts, key]) => (
-            <div key={key} style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
-              <span style={{ width: 84, fontWeight: 600 }}>{l}</span>
-              {opts.map((o) => (
-                <button type="button" key={o} className={"plate small " + (s.keeper[key] === o ? "" : "ghost")} aria-pressed={s.keeper[key] === o} onClick={() => s.keeper[key] !== o && save({ keeper: { ...s.keeper, [key]: o } }, "Dukaandaar")}>{o}</button>
-              ))}
-            </div>
-          ))}
+          <KeeperPicker withFace k={s.keeper} onPick={(part) => save({ keeper: { ...s.keeper, ...part } }, "Dukaandaar")} />
+          <label className="tog-row"><input type="checkbox" className="tog" checked={s.keeper.specs} onChange={(e) => save({ keeper: { ...s.keeper, specs: e.target.checked } }, "Chashma")} /> Chashma</label>
         </fieldset>
 
         <fieldset className="kraftp" style={{ padding: 16, boxShadow: "4px 5px 0 var(--ink)" }}>

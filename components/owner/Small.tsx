@@ -1,8 +1,9 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Keeper, Label } from "@/components/art";
 import { PALETTES, pal } from "@/lib/art";
+import { FACES, HEADS, PROPS, STACHES } from "@/lib/keeper";
 
 export async function api(url: string, method: string, body?: unknown, headers: Record<string, string> = {}) {
   const r = await fetch(url, { method, headers: { "content-type": "application/json", ...headers }, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -11,32 +12,50 @@ export async function api(url: string, method: string, body?: unknown, headers: 
 }
 
 /** Owner navigation in plain words. The scene names (almirah, thaila, khoonte) stay inside the pages as art,
- *  but the menu says what each page is for, so nobody has to guess. */
+ *  but the menu says what each page is for, so nobody has to guess.
+ *  Two rows: the shop name and Bahar scroll away with the page, the menu row stays at the top. On a narrow phone the
+ *  menu scrolls sideways inside its own strip, the page you are on is centred in it, and a side with more links fades. */
 export function OwnerNavInner({ slug, name }: { slug: string; name: string }) {
   const path = usePathname() ?? "";
+  const strip = useRef<HTMLDivElement>(null);
   const links: [string, string][] = [["", "Ghar"], ["/hisaab", "Hisaab"], ["/wapas-bulao", "Purane grahak"], ["/poster", "Poster"], ["/staff", "Staff"], ["/chowkidar", "Chowkidar"], ["/settings", "Settings"]];
   const base = `/dukaan/${slug}`;
   const isOn = (h: string) => (h === "" ? path === base || path.startsWith(base + "/khel") : path.startsWith(base + h));
-  // on a narrow phone the menu scrolls sideways; the page you are on is always scrolled into view
+  const edges = () => {
+    const box = strip.current;
+    if (!box) return;
+    box.dataset.l = box.scrollLeft > 4 ? "1" : "0";
+    box.dataset.r = box.scrollLeft + box.clientWidth < box.scrollWidth - 4 ? "1" : "0";
+  };
   useEffect(() => {
-    const el = document.querySelector<HTMLElement>(".owner-nav [aria-current=page]");
-    const box = el?.parentElement;
-    if (el && box) box.scrollLeft = Math.max(0, el.offsetLeft - box.clientWidth / 2 + el.offsetWidth / 2);
+    const box = strip.current;
+    const el = box?.querySelector<HTMLElement>("[aria-current=page]");
+    if (box && el) {
+      // measured against the strip itself, so the name row or any padding never shifts the sum
+      const b = box.getBoundingClientRect(), r = el.getBoundingClientRect();
+      box.scrollLeft += r.left - b.left - (b.width - r.width) / 2;
+    }
+    edges();
+    addEventListener("resize", edges);
+    return () => removeEventListener("resize", edges);
   }, [path]);
   return (
-    <nav className="noprint" aria-label="Dukaan ka menu" style={{ background: "var(--ink)", color: "var(--newsprint)", position: "sticky", top: 0, zIndex: 20 }}>
-      <div className="wrap" style={{ display: "flex", gap: 4, alignItems: "center", padding: "4px 8px 4px 16px" }}>
-        <a href={base} className="f-display" style={{ color: "var(--haldi)", fontSize: 18, textDecoration: "none", whiteSpace: "nowrap", maxWidth: "34vw", overflow: "hidden", textOverflow: "ellipsis", flex: "none", display: "inline-block", padding: 0, lineHeight: "44px", minHeight: 44 }}>{name}</a>
-        <div className="owner-nav" style={{ display: "flex", gap: 2, overflowX: "auto", flex: 1, minWidth: 0, paddingRight: 36, scrollbarWidth: "none" }}>
-          {links.map(([h, l]) => (
-            <a key={h} href={base + h} aria-current={isOn(h) ? "page" : undefined}
-              style={{ color: isOn(h) ? "var(--ink)" : "var(--newsprint)", background: isOn(h) ? "var(--haldi)" : "transparent", padding: "0 9px", minHeight: 44, display: "flex", alignItems: "center", whiteSpace: "nowrap", fontWeight: 700, fontSize: 14, textDecoration: "none" }}>{l}</a>
-          ))}
-          <a href={`/s/${slug}`} style={{ color: "var(--haldi)", padding: "0 9px", minHeight: 44, display: "flex", alignItems: "center", whiteSpace: "nowrap", fontWeight: 700, fontSize: 14 }}>Grahak ki nazar se</a>
+    <>
+      <div className="owner-head noprint">
+        <div className="wrap" style={{ display: "flex", gap: 10, alignItems: "center", justifyContent: "space-between", padding: "2px 16px" }}>
+          <a href={base} className="f-display" style={{ color: "var(--haldi)", fontSize: 20, textDecoration: "none", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0, lineHeight: "44px", minHeight: 44 }}>{name}</a>
+          <button onClick={async () => { await api("/api/v1/auth/logout", "POST", {}); location.href = "/"; }} style={{ flex: "none", background: "none", color: "var(--newsprint)", border: "1px solid", padding: "8px 12px", minHeight: 44, cursor: "pointer" }}>Bahar</button>
         </div>
-        <button onClick={async () => { await api("/api/v1/auth/logout", "POST", {}); location.href = "/"; }} style={{ flex: "none", background: "none", color: "var(--newsprint)", border: "1px solid", padding: "8px 10px", minHeight: 44, cursor: "pointer" }}>Bahar</button>
       </div>
-    </nav>
+      <nav className="owner-bar noprint" aria-label="Dukaan ka menu">
+        <div className="wrap" style={{ padding: "0 8px" }}>
+          <div ref={strip} className="owner-nav" onScroll={edges}>
+            {links.map(([h, l]) => <a key={h} href={base + h} aria-current={isOn(h) ? "page" : undefined}>{l}</a>)}
+            <a className="out" href={`/s/${slug}`}>Grahak ki nazar se</a>
+          </div>
+        </div>
+      </nav>
+    </>
   );
 }
 
@@ -97,9 +116,6 @@ export function AuthForm({ mode }: { mode: "login" | "signup" | "recover" }) {
   );
 }
 
-const HEADS = ["topi", "pagdi", "dupatta", "cap", "bun", "none"];
-const STACHES = ["handlebar", "thin", "none"];
-const PROPS = ["kettle", "ladle", "steamer", "tawa", "scissors", "ledger"];
 export function SetupForm() {
   const [s, setS] = useState({ name: "", name_local: "", address: "", city: "", language: "hi", palette: "haldi-press-red", initial: "", slug: "" });
   const [k, setK] = useState({ face: "round", head: "topi", stache: "handlebar", specs: false, prop: "kettle" });
@@ -129,21 +145,11 @@ export function SetupForm() {
         <label className="field">Web naam: {(process.env.NEXT_PUBLIC_SITE_URL || "https://gullak-dukaan.vercel.app").replace(/^https?:\/\//, "")}/s/<input required value={s.slug} pattern="[a-z0-9-]{3,40}" onChange={(e) => { setS({ ...s, slug: e.target.value }); checkSlug(e.target.value); }} />
           {avail !== null && <small style={{ color: avail ? "var(--paan)" : "var(--press-red)", fontWeight: 700 }}>{avail ? "Khaali hai" : "Pehle se liya hua"}</small>}</label>
         <fieldset style={{ border: 0, padding: 0 }}><legend style={{ fontWeight: 600 }}>Rang</legend>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8 }}>
-            {Object.entries(PALETTES).map(([key, v]) => (
-              <button type="button" key={key} aria-pressed={s.palette === key} aria-label={v.name} onClick={() => setS({ ...s, palette: key })}
-                style={{ height: 48, border: s.palette === key ? "4px solid var(--ink)" : "2px solid var(--ink)", background: `linear-gradient(135deg, ${v.a} 50%, ${v.b} 50%)`, cursor: "pointer" }} />
-            ))}
-          </div>
+          <PaletteSwatches value={s.palette} onPick={(key) => setS({ ...s, palette: key })} />
         </fieldset>
         <fieldset style={{ border: 0, padding: 0, display: "grid", gap: 8 }}><legend style={{ fontWeight: 600 }}>Dukaandaar, 3 tap mein</legend>
-          {[["Sar", HEADS, "head"], ["Moonchh", STACHES, "stache"], ["Haath mein", PROPS, "prop"]].map(([l, opts, key]) => (
-            <div key={key as string} style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
-              <span style={{ width: 80 }}>{l as string}</span>
-              {(opts as string[]).map((o) => <button type="button" key={o} className={"plate small " + ((k as Record<string, unknown>)[key as string] === o ? "" : "ghost")} onClick={() => setK({ ...k, [key as string]: o })}>{o}</button>)}
-            </div>
-          ))}
-          <label style={{ display: "flex", gap: 8, alignItems: "center" }}><input type="checkbox" checked={k.specs} onChange={(e) => setK({ ...k, specs: e.target.checked })} style={{ width: 22, height: 22 }} /> Chashma</label>
+          <KeeperPicker k={k} onPick={(part) => setK({ ...k, ...part })} />
+          <label className="tog-row"><input type="checkbox" className="tog" checked={k.specs} onChange={(e) => setK({ ...k, specs: e.target.checked })} /> Chashma</label>
         </fieldset>
         {err && <p role="alert" style={{ color: "var(--press-red)", fontWeight: 700 }}>{err}</p>}
         <button className="plate red" disabled={busy || avail === false}>{busy ? "..." : "Dukaan kholo"}</button>
@@ -158,5 +164,41 @@ export function SetupForm() {
         </div>
       </aside>
     </main>
+  );
+}
+
+type KeeperState = { face: string; head: string; stache: string; specs: boolean; prop: string };
+/** The keeper's parts in plain words (Gol, Pagdi, Ketli), one row each, the chosen one pressed in. */
+export function KeeperPicker({ k, onPick, withFace = false }: { k: KeeperState; onPick: (part: Partial<KeeperState>) => void; withFace?: boolean }) {
+  type Part = "face" | "head" | "stache" | "prop";
+  const rows: [string, readonly (readonly [string, string])[], Part][] = [...(withFace ? [["Chehra", FACES, "face"] as [string, readonly (readonly [string, string])[], Part]] : []), ["Sar", HEADS, "head"], ["Moonchh", STACHES, "stache"], ["Haath mein", PROPS, "prop"]];
+  return (
+    <>
+      {rows.map(([l, opts, key]) => (
+        <div key={key} role="group" aria-label={l} style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+          <span style={{ width: 84, fontWeight: 600 }}>{l}</span>
+          {opts.map(([o, word]) => (
+            <button type="button" key={o} className={"plate small " + (k[key] === o ? "" : "ghost")} aria-pressed={k[key] === o} onClick={() => k[key] !== o && onPick({ [key]: o } as Partial<KeeperState>)}>{word}</button>
+          ))}
+        </div>
+      ))}
+    </>
+  );
+}
+
+/** The eight colour pairs as painted tin chips, each with its name printed under it. */
+export function PaletteSwatches({ value, onPick }: { value: string; onPick: (key: string) => void }) {
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: "12px 10px" }}>
+      {Object.entries(PALETTES).map(([key, v]) => (
+        <button type="button" key={key} aria-pressed={value === key} onClick={() => value !== key && onPick(key)}
+          style={{ display: "grid", gap: 4, justifyItems: "stretch", background: "none", border: 0, padding: 0, cursor: "pointer", color: "inherit", font: "inherit" }}>
+          <span aria-hidden="true" style={{ height: 46, border: "2.5px solid var(--ink)", background: v.a, position: "relative", boxShadow: value === key ? "0 0 0 3px var(--haldi), 3px 3px 0 var(--ink)" : "3px 3px 0 var(--ink)", transform: value === key ? "translateY(-3px)" : "none", transition: "transform .3s var(--spring-snap)" }}>
+            <span style={{ position: "absolute", right: 5, bottom: 5, width: 18, height: 18, borderRadius: 9, background: v.b, border: "2px solid var(--ink)" }} />
+          </span>
+          <span style={{ fontSize: 12, fontWeight: value === key ? 800 : 600, lineHeight: 1.15, textAlign: "center" }}>{v.name}</span>
+        </button>
+      ))}
+    </div>
   );
 }
