@@ -15,6 +15,8 @@ Live: https://gullak-dukaan.vercel.app · Try it without signing up: https://gul
 - Each result is signed with the shop's Ed25519 key, then checked in the browser and again at the counter.
 - The gullak wallet (`/w`) keeps coupons in IndexedDB, so it opens offline. A coupon screen for the counter shows a live countdown, and you can move coupons to another phone with a one-time code.
 - "Dost ko bhejo": a gift slip for a friend. It only turns into a game at the same shop.
+- Links forwarded on WhatsApp arrive as drawn previews, not bare addresses. A gift slip shows a shagun lifafa with the shop's name and city and the last day it works, and turns into an opened envelope ("Lifafa khul chuka") once a friend keeps it, plays it or it expires. A shop link shows the shop's own stall in its palette, and a comeback link shows the same stall with "Aapke liye ek khel wapas", never the customer's name or number.
+- A sealed win ends in a short burst shaped like the prize: chai cups for a free chai, mithai for a sweet, brass coins for money off, marigolds for anything else. Keeping a friend's lifafa gets a small marigold puff. A loss gets none, and reduced motion turns it off.
 - Lite mode switches on by itself on slow phones. With reduced motion turned on, the result appears without any animation.
 
 **For the staff (`/counter`)**
@@ -43,6 +45,8 @@ Live: https://gullak-dukaan.vercel.app · Try it without signing up: https://gul
 - Neon serverless Postgres (`@neondatabase/serverless`)
 - `node:crypto` for Ed25519 coupon seals, AES-256-GCM for phone numbers and scrypt for passwords and PINs
 - `qrcode`, `jsqr` and `pdf-lib` for posters and scanning
+- `next/og` for the link previews (`/og`, `/g/<slip>/og`, `/s/<shop>/og`), drawn in the app's own fonts from Google Fonts
+- `canvas-confetti` for the win burst, loaded only after a win and drawn in a worker
 - Vercel for hosting and the daily cron (`vercel.json`)
 
 ## Run it free

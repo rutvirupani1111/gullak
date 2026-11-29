@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { pal, textOn } from "@/lib/art";
 import { GullakArt } from "@/components/art";
+import { marigoldPuff, originOf } from "@/lib/burst";
 
 type Shop = { slug: string; name: string; name_local: string | null; address: string; city: string; palette: string; initial: string; expires_at: string };
 
@@ -12,7 +13,8 @@ export default function Lifafa({ token, state, shop }: { token: string; state: "
   const [busy, setBusy] = useState(false);
   const p = pal(shop?.palette ?? "haldi-press-red");
 
-  async function keep() {
+  async function keep(from: HTMLElement) {
+    const at = originOf(from);
     setBusy(true);
     setErr(null);
     try {
@@ -21,6 +23,7 @@ export default function Lifafa({ token, state, shop }: { token: string; state: "
       if (!r.ok) throw new Error(d.message_hi);
       try { localStorage.setItem("gk.gift." + d.slug, token); } catch {}
       setPhase("kept");
+      void marigoldPuff(at); // only once the server has put the slip in this phone's gullak
     } catch (e) {
       setErr(e instanceof Error && e.message ? e.message : "Network nahi mila. Dobara try karo.");
     } finally {
@@ -75,7 +78,7 @@ export default function Lifafa({ token, state, shop }: { token: string; state: "
                 <div className="rise">
                   <p style={{ margin: "0 0 4px", fontWeight: 600 }}>{shop.address}, {shop.city}</p>
                   <p style={{ margin: "0 0 14px", fontSize: 14 }}>Yeh khel sirf dukaan par chalega: wahan ka QR scan karo. It only works at the shop.</p>
-                  <button className="plate red" disabled={busy} onClick={keep} style={{ minWidth: 220 }}>
+                  <button className="plate red" disabled={busy} onClick={(e) => keep(e.currentTarget)} style={{ minWidth: 220 }}>
                     <span className="f-display" style={{ fontSize: 20 }}>{busy ? "..." : "Gullak mein rakho"}</span>
                   </button>
                   {err && <p role="alert" style={{ color: "var(--haldi)", fontWeight: 700 }}>{err}</p>}

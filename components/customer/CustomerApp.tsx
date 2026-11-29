@@ -7,6 +7,7 @@ import { idbPut, idbReplace } from "@/lib/idb";
 import { useOfflineShell } from "./Offline";
 import { minuteLabel } from "@/lib/time";
 import { Chakri, Patti, Toss, type PlayResult } from "./Games";
+import { originOf, prizeBurst, warmBurst } from "@/lib/burst";
 
 type Shop = { slug: string; name: string; name_local: string | null; address: string; city: string; palette: string; initial: string; keeper: KeeperT; is_demo: boolean; pub: string; kv: number; language: string };
 type Prize = { id: string; label_hi: string; label_en: string; kind: string; tier: number; remaining: number | null; total: number | null; pct: number };
@@ -109,6 +110,7 @@ export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?
   const gullakRef = useRef<HTMLButtonElement>(null);
   const powSig = useRef({ stop: false });
   const geoRef = useRef<{ lat: number; lng: number; acc: number } | undefined>(undefined);
+  const burstFor = useRef<string | null>(null);
   const [geoBusy, setGeoBusy] = useState(false);
   useOfflineShell();
   const p = pal(shop.palette);
@@ -332,6 +334,7 @@ export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?
           sessionStorage.removeItem("gk.idem." + ready.campaign!.id);
           if (ready.bonus === "gift") try { localStorage.removeItem("gk.gift." + shop.slug); } catch {}
           setResult(d);
+          if (d.outcome === "win") void warmBurst(); // the burst's code is fetched only once the server has said "win"
           return d;
         } catch {
           await new Promise((res) => setTimeout(res, 800 * (attempt + 1))); // same key, same result
@@ -346,6 +349,11 @@ export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?
   const landed = useCallback(
     (res: PlayResult, fromEl: HTMLElement | null) => {
       setPhase("done");
+      // the reveal ends in a shower shaped like the sealed prize: once per play, never for a loss, never in calm mode
+      if (res.outcome === "win" && res.prize && !calm && burstFor.current !== res.playId) {
+        burstFor.current = res.playId;
+        void prizeBurst(res.prize, originOf(fromEl), lite);
+      }
       if (!res.couponId) return;
       fetch("/api/v1/wallet").then((r) => r.json()).then((w) => { pinFrom(w.coupons); return idbReplace(w.coupons); }).catch(() => {});
       const target = gullakRef.current;
@@ -376,7 +384,7 @@ export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?
         target.animate([{ transform: "rotate(0)" }, { transform: "rotate(8deg)" }, { transform: "rotate(-6deg)" }, { transform: "rotate(3deg)" }, { transform: "rotate(0)" }], { duration: 450 });
       };
     },
-    [calm, shop.initial],
+    [calm, lite, shop.initial],
   );
 
   const prizeName = (pz: { label_hi: string; label_en: string }) => (lang === "en" ? pz.label_en : pz.label_hi);
