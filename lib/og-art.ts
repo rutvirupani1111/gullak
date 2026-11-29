@@ -116,7 +116,7 @@ function keeperSvg(k: KeeperParts, apron: string) {
 ${prop[k.prop] ?? prop.kettle}
 <path d="M108 132 q22 -6 26 -30" stroke="${INK}" stroke-width="11" stroke-linecap="round" fill="none"/>
 <path d="M108 132 q22 -6 26 -30" stroke="#C98A5B" stroke-width="7" stroke-linecap="round" fill="none"/>
-<circle cx="134" cy="98" r="7" fill="#C98A5B" ${s} stroke-width="2.5"/>
+<circle cx="134" cy="98" r="7" fill="#C98A5B" stroke="${INK}" stroke-width="2.5"/>
 <path d="M72 116 h16 v10 h-16z" fill="#C98A5B" stroke="${INK}" stroke-width="2.5"/>
 <ellipse cx="81.5" cy="88" rx="${face.rx}" ry="${face.ry}" fill="#D7261E" opacity=".35"/>
 <ellipse cx="80" cy="87" rx="${face.rx}" ry="${face.ry}" fill="#C98A5B" ${s}/>

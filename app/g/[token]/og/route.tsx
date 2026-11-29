@@ -17,6 +17,6 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
   ).catch(() => undefined);
   if (!g) return card(<PlainCard />, PLAIN_WORDS, 300);
   const shop = { name: g.name, name_local: g.name_local, city: g.city, initial: g.initial, expires_at: g.expires_at };
-  // an opened slip never closes again, so its card can stay cached for a day; a fresh one is re-read every 4 minutes
-  return card(<GiftCard shop={shop} open={!!g.opened} />, giftWords(shop, !!g.opened).list, g.opened ? 86400 : 240);
+  // an opened slip never closes again, so its card can stay cached for a day; a fresh one is re-read within 4 minutes (3 cached, 1 served stale while it refreshes)
+  return card(<GiftCard shop={shop} open={!!g.opened} />, giftWords(shop, !!g.opened).list, g.opened ? 86400 : 180);
 }

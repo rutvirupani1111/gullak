@@ -115,8 +115,8 @@ export function PlainCard() {
       {img(gullakSvg(), 360, 360, { left: 90, top: 150 })}
       <div style={{ position: "absolute", left: 500, top: 150, width: 640, display: "flex", flexDirection: "column" }}>
         <span style={{ fontFamily: "Modak", fontSize: 168, lineHeight: 1, color: "#D7261E", textShadow: `7px 7px 0 ${INK}` }}>Gullak</span>
-        <span style={{ fontWeight: 800, fontSize: 44, color: INK, marginTop: 18 }}>{PLAIN_WORDS[1]}</span>
-        <span style={{ fontWeight: 600, fontSize: 26, color: INK, marginTop: 14, opacity: 0.85 }}>{PLAIN_WORDS[2] + " " + PLAIN_WORDS[3]}</span>
+        <span style={{ fontWeight: 800, fontSize: 38, lineHeight: 1.15, color: INK, marginTop: 18 }}>{PLAIN_WORDS[1]}</span>
+        <span style={{ fontWeight: 600, fontSize: 26, lineHeight: 1.3, color: INK, marginTop: 14, opacity: 0.85 }}>{PLAIN_WORDS[2] + " " + PLAIN_WORDS[3]}</span>
       </div>
     </div>
   );
@@ -142,6 +142,9 @@ export function GiftCard({ shop, open }: { shop: GiftShop; open: boolean }) {
   const at = (x: number, y: number) => ({ left: ex + x * k, top: ey + y * k });
   const blockY = open ? 206 : 190;
   const nameSize = Math.max(16, Math.min(30, Math.floor((132 * k - 16) / Math.max(6, shop.name.length * 0.56))));
+  // a long shop name or a Devanagari line needs the room: "Ek muft khel" then sets on one line, so the
+  // date and the Gullak mark always stay on the card
+  const tight = !open && (!!w.local || [...`Sirf ${shop.name} par`].length > 24);
   return (
     <div style={{ ...OG, display: "flex", position: "relative", background: "#5B1F14", fontFamily: "Anek", color: PAPER }}>
       {img(fieldSvg(1200, 630, "#5B1F14", PAPER, 0.1, 16), 1200, 630, { left: 0, top: 0 })}
@@ -151,7 +154,7 @@ export function GiftCard({ shop, open }: { shop: GiftShop; open: boolean }) {
         <span style={{ fontWeight: 800, fontSize: nameSize, lineHeight: 1.05, textAlign: "center", maxWidth: 132 * k - 12 }}>{shop.name}</span>
         <span style={{ fontWeight: 600, fontSize: 20, lineHeight: 1.1 }}>{shop.city}</span>
       </div>
-      <span style={{ position: "absolute", ...at(20, open ? 162 : 135), fontFamily: "Modak", fontSize: 50, color: "#F4B400", lineHeight: 1 }}>शुभ</span>
+      {!open && <span style={{ position: "absolute", ...at(20, 135), fontFamily: "Modak", fontSize: 50, color: "#F4B400", lineHeight: 1 }}>शुभ</span>}
       {!open && (
         <div style={{ position: "absolute", ...at(149, 129), width: 42 * k, height: 42 * k, display: "flex", alignItems: "center", justifyContent: "center" }}>
           <span style={{ fontFamily: "Modak", fontSize: 40, lineHeight: 1, color: textOn("#D7261E") }}>{shop.initial}</span>
@@ -166,7 +169,7 @@ export function GiftCard({ shop, open }: { shop: GiftShop; open: boolean }) {
       <div style={{ position: "absolute", left: 682, top: 64, width: 470, height: 520, display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
         <div style={{ display: "flex", flexDirection: "column", marginTop: open ? 70 : 12 }}>
           {!open && <span style={{ fontFamily: "Dekko", fontSize: 36, color: KRAFT, lineHeight: 1.1 }}>{w.chalk}</span>}
-          <span style={{ fontFamily: "Modak", fontSize: open ? 86 : 104, lineHeight: 1, color: open ? PAPER : "#F4B400", textShadow: `6px 6px 0 ${INK}`, marginTop: 10 }}>{w.head}</span>
+          <span style={{ fontFamily: "Modak", fontSize: open ? 86 : tight ? 76 : 104, lineHeight: 1, color: open ? PAPER : "#F4B400", textShadow: `6px 6px 0 ${INK}`, marginTop: 10 }}>{w.head}</span>
           {w.local && !open && <span style={{ fontFamily: "Anek", fontWeight: 800, fontSize: 34, marginTop: 14 }}>{w.local}</span>}
           <span style={{ fontWeight: 800, fontSize: 34, lineHeight: 1.15, marginTop: w.local && !open ? 2 : 18 }}>{open ? w.line : `Sirf ${shop.name} par`}</span>
           {!open && (
@@ -176,7 +179,7 @@ export function GiftCard({ shop, open }: { shop: GiftShop; open: boolean }) {
               </div>
             </div>
           )}
-          <span style={{ fontWeight: 600, fontSize: 25, color: KRAFT, marginTop: 20 }}>{w.en}</span>
+          <span style={{ fontWeight: 600, fontSize: 25, lineHeight: 1.3, color: KRAFT, marginTop: 20 }}>{w.en}</span>
         </div>
         <Brand label="shagun ka lifafa" />
       </div>
@@ -190,7 +193,7 @@ export type StallShop = { name: string; name_local: string | null; city: string;
 
 export function shopWords(s: StallShop, comeback: boolean) {
   const head = comeback ? "Aapke liye ek khel wapas" : "Scan karo, khelo, jeeto";
-  const en = comeback ? `A game is waiting for you at ${s.name}.` : "Scan the QR at the shop, play a sealed 10-second game, win a coupon.";
+  const en = comeback ? `A game is waiting for you at ${s.name}.` : "Scan the QR at the shop, play a sealed game and win a coupon.";
   const local = drawableDevanagari(s.name_local) ? s.name_local! : null;
   return { head, en, local, list: [head, en, s.name, s.city, s.initial, local ?? "", "Dukaan ka khel, counter ka thappa", "wapas aao"] };
 }
@@ -227,7 +230,7 @@ export function ShopCard({ shop, comeback }: { shop: StallShop; comeback: boolea
               <span style={{ fontFamily: "Modak", fontSize: comeback ? 54 : 60, lineHeight: 1.05 }}>{w.head}</span>
             </div>
           </div>
-          <span style={{ fontWeight: 600, fontSize: 25, marginTop: 26, opacity: 0.85 }}>{w.en}</span>
+          <span style={{ fontWeight: 600, fontSize: 25, lineHeight: 1.3, marginTop: 26, opacity: 0.85 }}>{w.en}</span>
         </div>
         <Brand color={INK} label="Dukaan ka khel, counter ka thappa" />
       </div>
