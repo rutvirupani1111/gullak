@@ -1,9 +1,9 @@
 // The dukaandaar's parts, with the words the owner sees for each. One list for the setup form,
 // the settings page and the server's validation, so a stored keeper is always one that can be drawn.
-export const FACES = [["round", "Gol"], ["long", "Lamba"], ["square", "Chaukor"]] as const;
-export const HEADS = [["topi", "Topi"], ["pagdi", "Pagdi"], ["dupatta", "Dupatta"], ["cap", "Cap"], ["bun", "Joodaa"], ["none", "Kuch nahi"]] as const;
-export const STACHES = [["handlebar", "Ghani moonchh"], ["thin", "Patli moonchh"], ["none", "Bina moonchh"]] as const;
-export const PROPS = [["kettle", "Ketli"], ["ladle", "Karchi"], ["steamer", "Momo steamer"], ["tawa", "Tawa"], ["scissors", "Kainchi"], ["ledger", "Bahi khata"]] as const;
+export const FACES = [["round", "Round"], ["long", "Long"], ["square", "Square"]] as const;
+export const HEADS = [["topi", "Topi"], ["pagdi", "Turban"], ["dupatta", "Dupatta"], ["cap", "Cap"], ["bun", "Bun"], ["none", "None"]] as const;
+export const STACHES = [["handlebar", "Thick"], ["thin", "Thin"], ["none", "None"]] as const;
+export const PROPS = [["kettle", "Kettle"], ["ladle", "Ladle"], ["steamer", "Momo steamer"], ["tawa", "Tawa"], ["scissors", "Scissors"], ["ledger", "Ledger"]] as const;
 
 type V<T extends readonly (readonly [string, string])[]> = T[number][0];
 export type KeeperParts = { face: V<typeof FACES>; head: V<typeof HEADS>; stache: V<typeof STACHES>; specs: boolean; prop: V<typeof PROPS> };

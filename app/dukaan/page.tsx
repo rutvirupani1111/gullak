@@ -11,7 +11,8 @@ export default async function Page() {
   if (!shops.length) redirect("/dukaan/setup");
   return (
     <main className="wrap" style={{ padding: "28px 16px" }}>
-      <h1 className="f-display" style={{ fontSize: 36 }}>Namaste, {o.name}</h1>
+      <h1 className="f-display" style={{ fontSize: 36, overflowWrap: "anywhere" }}>Namaste, {o.name}</h1>
+      <p style={{ margin: "-8px 0 18px" }}>Pick a shop to manage.</p>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 18 }}>
         {shops.map((s) => (
           <a key={s.slug} href={`/dukaan/${s.slug}`} className="paper" style={{ padding: 10, textDecoration: "none", color: "var(--ink)" }}>
@@ -19,7 +20,7 @@ export default async function Page() {
             <b style={{ display: "block", marginTop: 8 }}>{s.name}</b><span>{s.city}</span>
           </a>
         ))}
-        <a href="/dukaan/setup" className="plate ghost" style={{ minHeight: 120 }}>+ Nayi dukaan</a>
+        <a href="/dukaan/setup" className="plate ghost" style={{ minHeight: 120 }}>+ Add a shop</a>
       </div>
     </main>
   );

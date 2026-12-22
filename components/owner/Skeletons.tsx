@@ -4,7 +4,7 @@ const bar = (w: string, h = 16, extra: React.CSSProperties = {}) => <div classNa
 
 export function HomeSkeleton() {
   return (
-    <main aria-busy="true" aria-label="Dukaan khul rahi hai">
+    <main aria-busy="true" aria-label="Loading your shop">
       <section style={{ background: "#2A1A12", padding: "26px 0 26px" }}>
         <div className="wrap" style={{ display: "grid", gap: 12 }}>
           {bar("62%", 44, { background: "rgba(245,233,207,.16)" })}
@@ -27,7 +27,7 @@ export function HomeSkeleton() {
 
 export function CalendarSkeleton() {
   return (
-    <main className="wrap" aria-busy="true" aria-label="Calendar khul raha hai" style={{ padding: "18px 16px 80px" }}>
+    <main className="wrap" aria-busy="true" aria-label="Loading stats" style={{ padding: "18px 16px 80px" }}>
       {bar("40%", 40)}
       <div style={{ maxWidth: 640, margin: "34px auto 0", border: "3px solid var(--ink)", boxShadow: "6px 8px 0 var(--ink)", background: "#FBF4E2" }}>
         <div style={{ background: "var(--press-red)", height: 54, borderBottom: "3px solid var(--ink)" }} />
@@ -41,7 +41,7 @@ export function CalendarSkeleton() {
 
 export function AlmirahSkeleton() {
   return (
-    <main className="wrap" aria-busy="true" aria-label="Inaam khul rahe hain" style={{ padding: "18px 16px 80px" }}>
+    <main className="wrap" aria-busy="true" aria-label="Loading prizes" style={{ padding: "18px 16px 80px" }}>
       {bar("55%", 40, { marginTop: 40 })}
       <div style={{ marginTop: 16, background: "#2A1A12", border: "3px solid var(--ink)", height: 190 }} />
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 340px), 1fr))", gap: 26, marginTop: 18 }}>
@@ -56,7 +56,7 @@ export function AlmirahSkeleton() {
 
 export function BagSkeleton() {
   return (
-    <main className="wrap" aria-busy="true" aria-label="Chitthiyaan aa rahi hain" style={{ padding: "18px 16px 80px" }}>
+    <main className="wrap" aria-busy="true" aria-label="Loading regulars" style={{ padding: "18px 16px 80px" }}>
       {bar("50%", 40)}
       {bar("80%", 16, { marginTop: 12 })}
       <svg viewBox="0 0 400 90" width="100%" height="90" preserveAspectRatio="none" aria-hidden="true" style={{ display: "block", marginTop: 40 }}>
@@ -72,7 +72,7 @@ export function BagSkeleton() {
 /** The painter's bench before the paper is laid: the template tins and a blank creased sheet. */
 export function BenchSkeleton() {
   return (
-    <main aria-busy="true" aria-label="Painter ka bench lag raha hai" style={{ background: "#5A3A1E", minHeight: "100dvh" }}>
+    <main aria-busy="true" aria-label="Loading poster" style={{ background: "#5A3A1E", minHeight: "100dvh" }}>
       <div className="wrap" style={{ padding: "18px 16px 80px", display: "grid", gap: 12 }}>
         {bar("38%", 40, { background: "rgba(245,233,207,.18)" })}
         {bar("72%", 16, { background: "rgba(245,233,207,.12)" })}
@@ -86,7 +86,7 @@ export function BenchSkeleton() {
 /** Wooden key hooks with no tags hung yet. */
 export function HooksSkeleton() {
   return (
-    <main className="wrap" aria-busy="true" aria-label="Chaabiyaan aa rahi hain" style={{ padding: "18px 16px 80px" }}>
+    <main className="wrap" aria-busy="true" aria-label="Loading staff" style={{ padding: "18px 16px 80px" }}>
       {bar("34%", 40)}
       {bar("80%", 16, { marginTop: 12 })}
       <div style={{ marginTop: 24, background: "#8B5E34", border: "3px solid var(--ink)", minHeight: 260, display: "flex", gap: 34, justifyContent: "center", alignItems: "start", paddingTop: 28 }}>

@@ -24,9 +24,9 @@ export default function StaffHooks({ shopId, slug, initial }: { shopId: string; 
     const r = await api(`/api/v1/staff/${s.id}`, "PATCH", { active: next });
     if (!r.ok) {
       setStaff((x) => x.map((y) => (y.id === s.id ? s : y)));
-      return flash(r.d.message_hi);
+      return flash(r.d.message_en || r.d.message_hi);
     }
-    flash(next ? `${s.name} ki chaabi wapas khoonti par.` : `${s.name} ki chaabi utaar li. Counter se bahar.`, async () => {
+    flash(next ? `${s.name} can use the counter again.` : `${s.name} removed from the counter.`, async () => {
       setStaff((x) => x.map((y) => (y.id === s.id ? { ...y, active: s.active } : y)));
       await api(`/api/v1/staff/${s.id}`, "PATCH", { active: s.active });
     });
@@ -35,14 +35,12 @@ export default function StaffHooks({ shopId, slug, initial }: { shopId: string; 
   return (
     <main className="wrap" style={{ padding: "18px 16px 100px" }}>
       <h1 className="f-display" style={{ fontSize: "clamp(30px, 7vw, 44px)", margin: 0 }}>Staff</h1>
-      <p className="f-serif" style={{ margin: "2px 0 0", fontWeight: 700 }}>Chaabi ke khoonte</p>
-      <Help hi={<>Har staff ki ek chaabi: naam aur 4 ank ka PIN. Staff counter wale phone par <a className="tap" href="/counter" onClick={() => { try { localStorage.setItem("gk.counter.slug", slug); } catch {} }}>Counter screen</a> kholta hai, dukaan ka web naam <b className="f-mono">{slug}</b> aur apna PIN daalta hai.</>}
-        en={<>One key per staff member: a name and a 4-digit PIN. Staff open the Counter screen on the shop phone and enter the shop name <b className="f-mono">{slug}</b> and their PIN.</>} />
+      <Help en={<>Each staff member gets a name and a 4-digit PIN. On the shop phone they open the <a className="tap" href="/counter" onClick={() => { try { localStorage.setItem("gk.counter.slug", slug); } catch {} }}>Counter screen</a> and enter the shop ID <b className="f-mono">{slug}</b> and their PIN.</>} />
 
       {/* the board of hooks */}
       <div style={{ marginTop: 20, background: "repeating-linear-gradient(90deg,#8A5A32 0 46px,#7A4A26 46px 48px)", border: "3px solid var(--ink)", boxShadow: "6px 7px 0 var(--ink)", padding: "26px 14px 22px", display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: "26px 14px" }}>
         {staff.length === 0 && (
-          <p style={{ gridColumn: "1 / -1", color: "var(--newsprint)", margin: 0, fontWeight: 600 }}>Khoonte khaali hain. Neeche pehle staff ka naam aur PIN daalo: unki chaabi yahan latkegi.</p>
+          <p style={{ gridColumn: "1 / -1", color: "var(--newsprint)", margin: 0, fontWeight: 600 }}>No staff yet. Add a name and PIN below to let someone use the counter.</p>
         )}
         {staff.map((s, i) => {
           const locked = s.locked_until && new Date(s.locked_until) > new Date();
@@ -54,26 +52,27 @@ export default function StaffHooks({ shopId, slug, initial }: { shopId: string; 
                   <path d="M60 2 l14 14 h40 v70 h-108 v-70 h40z" fill="#E0B04A" stroke="#1C1210" strokeWidth="3" />
                   <circle cx="60" cy="14" r="5" fill="#8A5A32" stroke="#1C1210" strokeWidth="2" />
                   <path d="M16 30 h88" stroke="#1C1210" strokeWidth="1.5" strokeDasharray="3 3" />
-                  <text x="60" y="58" textAnchor="middle" fontSize="19" fontWeight="800" fill="#1C1210" style={{ fontFamily: "var(--f-serif)" }}>{s.name.slice(0, 11)}</text>
-                  <text x="60" y="78" textAnchor="middle" fontSize="12" fill="#1C1210" style={{ fontFamily: "var(--f-mono)" }}>aaj {s.today} thappe</text>
                 </svg>
               </div>
-              {locked && <span style={{ background: "var(--press-red)", color: "#fff", fontSize: 12, fontWeight: 800, padding: "2px 6px" }}>15 min band</span>}
+              {/* the name and count are real text under the tag, so a long name wraps instead of being cut */}
+              <b className="wrap-any" style={{ color: "var(--newsprint)", textAlign: "center", fontSize: 17, marginTop: 4, maxWidth: "100%" }}>{s.name}</b>
+              <span style={{ color: "var(--newsprint)", fontSize: 14 }}>{s.active ? `${s.today} given today` : "Removed"}</span>
+              {locked && <span style={{ background: "var(--press-red)", color: "#fff", fontSize: 13, fontWeight: 800, padding: "2px 6px" }}>Locked for 15 min</span>}
               <div style={{ display: "flex", gap: 6, marginTop: 8, flexWrap: "wrap", justifyContent: "center" }}>
-                <button className="plate small" onClick={() => { setPinFor(s.id); setNewPin(""); }}>PIN badlo</button>
-                <button className="plate small ghost" onClick={() => toggle(s)}>{s.active ? "Utaaro" : "Wapas"}</button>
+                <button className="plate small" onClick={() => { setPinFor(s.id); setNewPin(""); }}>Change PIN</button>
+                <button className="plate small ghost" onClick={() => toggle(s)}>{s.active ? "Remove" : "Add back"}</button>
               </div>
               {pinFor === s.id && (
                 <form style={{ display: "flex", gap: 6, marginTop: 8 }} onSubmit={async (e) => {
                   e.preventDefault();
                   const r = await api(`/api/v1/staff/${s.id}`, "PATCH", { pin: newPin });
-                  if (!r.ok) return flash(r.d.message_hi);
+                  if (!r.ok) return flash(r.d.message_en || r.d.message_hi);
                   setPinFor(null);
                   setStaff((x) => x.map((y) => (y.id === s.id ? { ...y, locked_until: null } : y)));
-                  flash(`${s.name} ka naya PIN laga. Purane session band.`);
+                  flash(`New PIN set for ${s.name}. They are logged out of the counter.`);
                 }}>
-                  <input aria-label="Naya PIN" inputMode="numeric" maxLength={4} pattern="[0-9]{4}" required value={newPin} onChange={(e) => setNewPin(e.target.value.replace(/\D/g, ""))} className="f-mono" style={{ width: 74, minHeight: 44, fontSize: 20, textAlign: "center", border: "2px solid var(--ink)", background: "#FBF4E2" }} />
-                  <button className="plate small paan">Lagao</button>
+                  <input aria-label="New PIN" inputMode="numeric" maxLength={4} pattern="[0-9]{4}" required value={newPin} onChange={(e) => setNewPin(e.target.value.replace(/\D/g, ""))} className="f-mono" style={{ width: 74, minHeight: 44, fontSize: 20, textAlign: "center", border: "2px solid var(--ink)", background: "#FBF4E2" }} />
+                  <button className="plate small paan">Save</button>
                 </form>
               )}
             </div>
@@ -86,22 +85,22 @@ export default function StaffHooks({ shopId, slug, initial }: { shopId: string; 
         setBusy(true); setErr(null);
         const r = await api(`/api/v1/shops/${shopId}/staff`, "POST", f);
         setBusy(false);
-        if (!r.ok) return setErr(r.d.message_hi);
+        if (!r.ok) return setErr(r.d.message_en || r.d.message_hi);
         setStaff([...staff, { ...r.d, locked_until: null, today: 0 }]);
         setF({ name: "", pin: "" });
-        flash(`${r.d.name} ki chaabi khoonti par lag gayi.`);
+        flash(`${r.d.name} can now use the counter.`);
       }}>
-        <h2 className="f-serif" style={{ margin: 0 }}>Nayi chaabi</h2>
-        <label className="field">Naam<input required maxLength={30} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Ramesh" /></label>
-        <label className="field">4 ank ka PIN<input required inputMode="numeric" pattern="[0-9]{4}" maxLength={4} value={f.pin} onChange={(e) => setF({ ...f, pin: e.target.value.replace(/\D/g, "") })} className="f-mono" /></label>
+        <h2 className="f-serif" style={{ margin: 0 }}>Add staff</h2>
+        <label className="field">Name<input required maxLength={30} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Ramesh" /></label>
+        <label className="field">4-digit PIN<input required inputMode="numeric" pattern="[0-9]{4}" maxLength={4} value={f.pin} onChange={(e) => setF({ ...f, pin: e.target.value.replace(/\D/g, "") })} className="f-mono" /></label>
         {err && <p role="alert" style={{ color: "var(--press-red)", fontWeight: 700, margin: 0 }}>{err}</p>}
-        <button className="plate red" disabled={busy}>{busy ? "..." : "Khoonti par lagao"}</button>
+        <button className="plate red" disabled={busy}>{busy ? "..." : "Add staff"}</button>
       </form>
 
       {toast && (
         <div role="status" style={{ position: "fixed", left: 16, right: 16, bottom: 16, zIndex: 60, maxWidth: 520, margin: "0 auto", background: "var(--ink)", color: "var(--newsprint)", border: "2px solid var(--haldi)", padding: "10px 12px", display: "flex", alignItems: "center", gap: 10, animation: "rise .35s var(--spring-soft) both" }}>
           <span style={{ flex: 1 }}>{toast.text}</span>
-          {toast.undo && <button className="plate small" onClick={() => { toast.undo!(); setToast(null); }}>Wapas lo</button>}
+          {toast.undo && <button className="plate small" onClick={() => { toast.undo!(); setToast(null); }}>Undo</button>}
         </div>
       )}
     </main>

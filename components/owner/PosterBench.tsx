@@ -10,9 +10,9 @@ import { Help } from "./Small";
 type Shop = { slug: string; name: string; name_local: string | null; address: string; city: string; palette: string; initial: string };
 type Tpl = { id: string; label: string; w: number; h: number; pt: [number, number]; tent?: boolean; fixed?: boolean };
 const TPL: Tpl[] = [
-  { id: "a4", label: "A4 deewar poster", w: 1240, h: 1754, pt: [595.28, 841.89] },
+  { id: "a4", label: "A4 wall poster", w: 1240, h: 1754, pt: [595.28, 841.89] },
   { id: "a5", label: "A5 counter card", w: 874, h: 1240, pt: [419.53, 595.28] },
-  { id: "tent", label: "Table tent (modo)", w: 1754, h: 1240, pt: [841.89, 595.28], tent: true },
+  { id: "tent", label: "Table tent (folded)", w: 1754, h: 1240, pt: [841.89, 595.28], tent: true },
   { id: "sticker", label: "4x6 sticker", w: 600, h: 900, pt: [288, 432] },
   { id: "status", label: "WhatsApp status", w: 1080, h: 1920, pt: [540, 960], fixed: true },
 ];
@@ -25,7 +25,7 @@ const COPY: Record<string, { name: string; head: string; sub: string; foot: stri
   ta: { name: "தமிழ்", head: "ஸ்கேன் செய், விளையாடு, வெல்", sub: "10 வினாடி விளையாட்டு. பரிசு நேராக உங்கள் உண்டியலில்.", foot: "டவுன்லோடு வேண்டாம். வாங்க வேண்டியதில்லை." },
   bn: { name: "বাংলা", head: "স্ক্যান করুন, খেলুন, জিতুন", sub: "১০ সেকেন্ডের খেলা। পুরস্কার সোজা আপনার গুল্লকে।", foot: "কোনো ডাউনলোড নয়। কেনাকাটা জরুরি নয়।" },
 };
-const STALLS: [string, string][] = [["tapri", "Tapri"], ["thela", "Thela"], ["kirana", "Kirana"], ["mithai", "Mithai thali"], ["salon", "Salon kursi"]];
+const STALLS: [string, string][] = [["tapri", "Tea stall"], ["thela", "Cart"], ["kirana", "Grocery"], ["mithai", "Sweets plate"], ["salon", "Salon chair"]];
 const INK = "#1C1210", PAPER = "#F5E9CF";
 
 function fam(v: string, fallback: string) {
@@ -155,14 +155,37 @@ export default function PosterBench({ shop, qr, qrText, url }: { shop: Shop; qr:
       g.restore(); g.globalAlpha = 1;
       g.lineWidth = u * 0.6; g.strokeStyle = INK; g.strokeRect(u * 2, u * 2, pw - u * 4, ph2 - u * 4);
       g.beginPath(); g.moveTo(0, bh); g.lineTo(pw, bh); g.stroke();
-      // shop name, truck-lettered
+      // shop name on a solid dark band, so it reads from across the shop over the sunburst.
+      // A long name wraps onto two lines at a readable size instead of shrinking to a thread.
       const name = (copy.deva && shop.name_local) || shop.name;
-      const npx = fitText(g, name, (px) => `${px}px ${display}`, pw * 0.86, bh * 0.62);
-      g.textAlign = "center"; g.textBaseline = "middle";
-      g.lineJoin = "round"; g.lineWidth = npx * 0.12;
-      g.fillStyle = p.b; g.fillText(name, pw / 2 + npx * 0.06, bh * 0.55 + npx * 0.06);
-      g.strokeStyle = INK; g.strokeText(name, pw / 2, bh * 0.55);
-      g.fillStyle = p.a === "#F5E9CF" ? INK : PAPER; g.fillText(name, pw / 2, bh * 0.55);
+      const nfont = (px: number) => `${px}px ${display}`;
+      g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
+      const maxW = pw * 0.84, minPx = bh * 0.3;
+      let lines = [name];
+      let npx = fitText(g, name, nfont, maxW, bh * 0.56);
+      const words = name.split(" ");
+      if (npx < minPx && words.length > 1) {
+        // the split that keeps the longer line shortest
+        g.font = nfont(100);
+        let best = 1, bestW = Infinity;
+        for (let k = 1; k < words.length; k++) {
+          const w = Math.max(g.measureText(words.slice(0, k).join(" ")).width, g.measureText(words.slice(k).join(" ")).width);
+          if (w < bestW) { bestW = w; best = k; }
+        }
+        lines = [words.slice(0, best).join(" "), words.slice(best).join(" ")];
+        npx = Math.min(...lines.map((ln) => fitText(g, ln, nfont, maxW, bh * 0.36)));
+      }
+      const lh = npx * 1.05;
+      const bandH = lines.length * lh + npx * 0.45;
+      g.fillStyle = INK; g.fillRect(u * 4, bh * 0.55 - bandH / 2, pw - u * 8, bandH);
+      g.font = nfont(npx);
+      lines.forEach((ln, k) => {
+        const ly = bh * 0.55 - ((lines.length - 1) * lh) / 2 + k * lh;
+        g.fillStyle = p.b === INK || p.b === "#1E2B24" ? p.a : p.b; g.fillText(ln, pw / 2 + npx * 0.05, ly + npx * 0.05);
+        g.fillStyle = PAPER; g.fillText(ln, pw / 2, ly);
+      });
+      // the QR plate and marigolds below are outlined at one steady weight
+      g.lineWidth = u;
       // headline
       let y = bh + u * 7;
       const hpx = fitText(g, copy.head, (px) => `${px}px ${display}`, pw * 0.88, u * 9);
@@ -221,7 +244,7 @@ export default function PosterBench({ shop, qr, qrText, url }: { shop: Shop; qr:
       g.save(); g.translate(0, half); panel(W, half); g.restore();
       g.setLineDash([W / 80, W / 120]); g.strokeStyle = INK; g.lineWidth = Math.max(2, W / 600);
       g.beginPath(); g.moveTo(0, half); g.lineTo(W, half); g.stroke(); g.setLineDash([]);
-      g.font = `600 ${W / 90}px ${body}`; g.fillStyle = INK; g.textAlign = "left"; g.fillText("yahan modo / fold here", W / 60, half - W / 140);
+      g.font = `600 ${W / 90}px ${body}`; g.fillStyle = INK; g.textAlign = "left"; g.fillText("fold here", W / 60, half - W / 140);
       const m = W / 50;
       [[0, 0], [W, 0], [0, H], [W, H]].forEach(([cx, cy]) => { g.beginPath(); g.moveTo(cx, cy + (cy ? -m : m)); g.lineTo(cx, cy); g.lineTo(cx + (cx ? -m : m), cy); g.stroke(); });
     } else panel(W, H);
@@ -232,7 +255,7 @@ export default function PosterBench({ shop, qr, qrText, url }: { shop: Shop; qr:
     if (canvas.current) paint(canvas.current, 0.5).catch(() => {});
   }, [paint]);
 
-  /** Ticks "QR poster print karo" on the owner's home on this phone. */
+  /** Ticks "Print the QR poster" on the owner's home on this phone. */
   function markDone() {
     try { localStorage.setItem("gk.poster." + shop.slug, "1"); } catch {}
   }
@@ -266,8 +289,8 @@ export default function PosterBench({ shop, qr, qrText, url }: { shop: Shop; qr:
     setBusy("png");
     const c = await render();
     const ok = await selfTest(c);
-    setCheck(ok === null ? "Is browser mein QR khud jaanch nahi sakte. Print ke baad apne phone se ek baar scan karke dekho." : ok ? "QR jaanch liya: scan hota hai aur sahi dukaan kholta hai." : null);
-    if (ok === false) { setBusy(null); return setCheck("QR padha nahi gaya. Photo chhoti karo ya doosra template chuno."); }
+    setCheck(ok === null ? "This browser cannot test the QR. After printing, scan it once with your phone." : ok ? "QR checked: it scans and opens your shop." : null);
+    if (ok === false) { setBusy(null); return setCheck("The QR could not be read. Use a smaller photo or another size."); }
     const blob: Blob = await new Promise((r) => c.toBlob((b) => r(b!), "image/png"));
     const file = new File([blob], `${shop.slug}-${tpl.id}.png`, { type: "image/png" });
     setBusy(null);
@@ -283,8 +306,8 @@ export default function PosterBench({ shop, qr, qrText, url }: { shop: Shop; qr:
     setBusy("pdf");
     const [{ PDFDocument, rgb }, QR, c] = await Promise.all([import("pdf-lib"), import("qrcode"), render()]);
     const ok = await selfTest(c);
-    if (!ok) { setBusy(null); return setCheck("QR padha nahi gaya. Photo chhoti karo ya doosra template chuno."); }
-    setCheck("QR jaanch liya: scan hota hai aur sahi dukaan kholta hai.");
+    if (!ok) { setBusy(null); return setCheck("The QR could not be read. Use a smaller photo or another size."); }
+    setCheck("QR checked: it scans and opens your shop.");
     const doc = await PDFDocument.create();
     doc.setTitle(`${shop.name}: Gullak poster`);
     doc.setAuthor(shop.name);
@@ -323,35 +346,34 @@ export default function PosterBench({ shop, qr, qrText, url }: { shop: Shop; qr:
     <main style={{ background: "linear-gradient(#5b3519, #4a2a13)", minHeight: "calc(100dvh - 52px)" }}>
       <div className="wrap" style={{ padding: "18px 16px 0", color: "var(--newsprint)" }}>
         <h1 className="f-display" style={{ fontSize: "clamp(30px, 7vw, 44px)", margin: 0, color: "var(--haldi)" }}>Poster</h1>
-        <p className="f-serif" style={{ margin: "2px 0 0", fontWeight: 700 }}>Painter ka bench</p>
-        <Help hi="Is poster ka QR grahak scan karte hain. Kaagaz aur bhaasha chuno, PDF lo, print karke counter ke paas chipkao." en="Customers scan this poster's QR. Pick a paper size and language, download the PDF, print it and stick it near your counter." />
+        <Help en="Customers scan this poster's QR. Pick a size and language, download the PDF, print it and stick it near your counter." />
       </div>
       <div className="wrap bench" style={{ padding: "14px 16px 60px" }}>
         <section style={{ color: "var(--newsprint)", display: "grid", gap: 14 }}>
-          <Group label="1. Kaagaz">
+          <Group label="1. Size">
             {TPL.map((t) => <button key={t.id} className={"plate small " + (tpl.id === t.id ? "" : "ghost")} aria-pressed={tpl.id === t.id} onClick={() => setTpl(t)}>{t.label}</button>)}
           </Group>
-          <Group label="2. Bhaasha">
+          <Group label="2. Language">
             {Object.entries(COPY).map(([k, v]) => <button key={k} className={"plate small " + (lang === k ? "" : "ghost")} aria-pressed={lang === k} onClick={() => setLang(k)}>{v.name}</button>)}
           </Group>
-          <Group label="3. Tasveer">
+          <Group label="3. Picture">
             {STALLS.map(([k, l]) => <button key={k} className={"plate small " + (!photo && stall === k ? "" : "ghost")} aria-pressed={!photo && stall === k} onClick={() => { setPhoto(null); setStall(k); }}>{l}</button>)}
             <label className={"plate small " + (photo ? "" : "ghost")} style={{ cursor: "pointer" }}>
-              Apni photo
+              Your photo
               <input type="file" accept="image/*" style={{ position: "absolute", opacity: 0, width: 1, height: 1 }} onChange={(e) => { const f = e.target.files?.[0]; if (f) setPhoto(URL.createObjectURL(f)); }} />
             </label>
           </Group>
-          <p style={{ fontSize: 13, margin: 0 }}>Photo sirf is phone ke andar rehti hai. Kahin upload nahi hoti.</p>
-          <p className="f-serif" style={{ fontWeight: 700, margin: 0 }}>4. Lo aur print karo</p>
+          <p style={{ fontSize: 14, margin: 0 }}>Your photo stays on this phone. It is never uploaded.</p>
+          <p className="f-serif" style={{ fontWeight: 700, margin: 0 }}>4. Download and print</p>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            <button className="plate red" disabled={!!busy} onClick={() => pdf()}>{busy === "pdf" ? "Ban raha hai..." : "PDF lo"}</button>
-            <button className="plate" disabled={!!busy} onClick={() => png()}>{busy === "png" ? "Ban raha hai..." : "PNG lo"}</button>
-            <button className="plate paan" disabled={!!busy} onClick={() => png(true)}>WhatsApp status pe lagao</button>
+            <button className="plate red" disabled={!!busy} onClick={() => pdf()}>{busy === "pdf" ? "Making..." : "Download PDF"}</button>
+            <button className="plate" disabled={!!busy} onClick={() => png()}>{busy === "png" ? "Making..." : "Download PNG"}</button>
+            <button className="plate paan" disabled={!!busy} onClick={() => png(true)}>Share to WhatsApp status</button>
           </div>
           {check && <p role="status" className="paper" style={{ padding: 10, margin: 0 }}>{check}</p>}
         </section>
         {/* the creased paper on the bench */}
-        <section aria-label="Poster ka namoona" className="bench-preview" style={{ position: "relative", padding: "10px 0" }}>
+        <section aria-label="Poster preview" className="bench-preview" style={{ position: "relative", padding: "10px 0" }}>
           <div className="bench-paper" style={{ ["--pw" as string]: ratio >= 1 ? "100%" : `min(100%, ${Math.round(ratio * 620)}px)`, ["--ratio" as string]: ratio, position: "relative", margin: "0 auto", aspectRatio: `${tpl.w} / ${tpl.h}`, boxShadow: "8px 10px 0 rgba(0,0,0,.45)", transform: "rotate(-1.2deg)" }}>
             <canvas ref={canvas} style={{ width: "100%", height: "100%", display: "block" }} />
             <svg viewBox="0 0 100 100" preserveAspectRatio="none" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", mixBlendMode: "multiply" }} aria-hidden="true">

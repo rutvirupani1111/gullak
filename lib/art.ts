@@ -3,14 +3,14 @@
 import { sha256, utf8 } from "./sha256";
 
 export const PALETTES: Record<string, { a: string; b: string; name: string }> = {
-  "haldi-press-red": { a: "#F4B400", b: "#D7261E", name: "Haldi + Laal" },
-  "rani-haldi": { a: "#E2207B", b: "#F4B400", name: "Rani + Haldi" },
-  "paan-kesar": { a: "#13804F", b: "#FF7A1A", name: "Paan + Kesar" },
-  "mor-haldi": { a: "#0E8A86", b: "#F4B400", name: "Mor + Haldi" },
-  "press-red-mor": { a: "#D7261E", b: "#0E8A86", name: "Laal + Mor" },
-  "kesar-chalk": { a: "#FF7A1A", b: "#1E2B24", name: "Kesar + Chalk" },
-  "clay-newsprint": { a: "#B9502B", b: "#F5E9CF", name: "Mitti + Kagaz" },
-  "rani-paan": { a: "#E2207B", b: "#13804F", name: "Rani + Paan" },
+  "haldi-press-red": { a: "#F4B400", b: "#D7261E", name: "Yellow, red" },
+  "rani-haldi": { a: "#E2207B", b: "#F4B400", name: "Pink, yellow" },
+  "paan-kesar": { a: "#13804F", b: "#FF7A1A", name: "Green, orange" },
+  "mor-haldi": { a: "#0E8A86", b: "#F4B400", name: "Teal, yellow" },
+  "press-red-mor": { a: "#D7261E", b: "#0E8A86", name: "Red, teal" },
+  "kesar-chalk": { a: "#FF7A1A", b: "#1E2B24", name: "Orange, black" },
+  "clay-newsprint": { a: "#B9502B", b: "#F5E9CF", name: "Brown, cream" },
+  "rani-paan": { a: "#E2207B", b: "#13804F", name: "Pink, green" },
 };
 export const pal = (k: string) => PALETTES[k] ?? PALETTES["haldi-press-red"];
 

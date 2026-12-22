@@ -2,7 +2,7 @@ import { ownerShop } from "@/lib/session";
 import { withShop } from "@/lib/db";
 import { stats } from "@/lib/server/stats";
 import CalendarWall from "@/components/owner/CalendarWall";
-export const metadata = { title: "Calendar: Gullak" };
+export const metadata = { title: "Stats: Gullak" };
 export default async function Page({ params }: { params: Promise<{ shop: string }> }) {
   const s = await ownerShop((await params).shop);
   const now = new Date(Date.now() + 330 * 60000);

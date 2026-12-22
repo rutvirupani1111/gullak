@@ -1,7 +1,7 @@
 import { ownerShop } from "@/lib/session";
 import { withShop } from "@/lib/db";
 import Settings from "@/components/owner/Settings";
-export const metadata = { title: "Dukaan ki settings: Gullak" };
+export const metadata = { title: "Settings: Gullak" };
 export default async function Page({ params }: { params: Promise<{ shop: string }> }) {
   const s = await ownerShop((await params).shop);
   const d = await withShop(s.id, async (q) => ({

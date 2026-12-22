@@ -1,19 +1,23 @@
 "use client";
-// O5: a Sivakasi tear-off wall calendar. Every number on the sheet, the day page, the Hisaab table and
+// O5: a wall calendar of the shop's numbers. Every number on the sheet, the day page, the table and
 // the CSV comes from the same stats() response, so they cannot disagree.
 import { useEffect, useState } from "react";
 import { rupees } from "@/lib/art";
+import { minuteLabel } from "@/lib/time";
 import { Help } from "./Small";
 
-type Day = { day: string; scans: number; opens: number; plays: number; wins: number; redemptions: number; paise: number; byHour: number[] };
+type Day = { day: string; scans: number; opens: number; plays: number; wins: number; consolations?: number; redemptions: number; paise: number; byHour: number[] };
 type S = { from: string; to: string; days: Day[]; totals: Omit<Day, "day" | "byHour">; repeatVisitors: number; visitors: number; newVsOld: { day: string; fresh: number; old: number }[] };
 type Camp = { id: string; name: string; status: string };
-const MONTHS = ["Janvari", "Farvari", "March", "April", "Mai", "Joon", "Julai", "Agast", "Sitambar", "Aktoobar", "Navambar", "Disambar"];
-const DOW = ["Som", "Mangal", "Budh", "Guru", "Shukra", "Shani", "Ravi"];
-const RIB = ["#D7261E", "#13804F", "#0E8A86", "#E2207B", "#FF7A1A"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const RIB = ["#B71F18", "#0F6B42", "#0B6E6B", "#B8175F", "#A34A06"];
 
 const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
 const addDays = (d: string, n: number) => iso(Date.parse(d + "T00:00:00Z") + n * 86400000);
+const fmt = (d: string) => `${Number(d.slice(8))} ${MONTHS[Number(d.slice(5, 7)) - 1]}`;
+// every coupon handed out: real prizes plus the small prize, so the count is right before and after they were split
+const coupons = (x: { wins: number; consolations?: number }) => x.wins + (x.consolations ?? 0);
 
 export default function CalendarWall({ shopId, slug, today, d: initial, campaigns = [] }: { shopId: string; slug: string; today: string; d: S; campaigns?: Camp[] }) {
   const [d, setD] = useState(initial);
@@ -46,9 +50,12 @@ export default function CalendarWall({ shopId, slug, today, d: initial, campaign
   const dow = (t.getUTCDay() + 6) % 7;
   const start = addDays(today, -dow - 28);
   const cells = Array.from({ length: 35 }, (_, i) => addDays(start, i));
-  const month = MONTHS[t.getUTCMonth()];
+  // the header counts exactly the days on the sheet, never the extra days fetched around it
+  const shown = cells.filter((c) => c <= today).map((c) => byDay.get(c)).filter(Boolean) as Day[];
+  const sheetPlays = shown.reduce((a, x) => a + x.plays, 0);
+  const sheetGiven = shown.reduce((a, x) => a + x.redemptions, 0);
 
-  // rush map: 7 weekdays x 24 hours of plays over the last 4 weeks
+  // busy hours: 7 weekdays x 24 hours of plays over the last 4 weeks
   const rush = Array.from({ length: 7 }, () => Array(24).fill(0) as number[]);
   for (const x of d.days) {
     if (x.day < addDays(today, -27)) continue;
@@ -56,25 +63,26 @@ export default function CalendarWall({ shopId, slug, today, d: initial, campaign
     x.byHour.forEach((n, h) => (rush[w][h] += n));
   }
   const rushPeak = Math.max(1, ...rush.flat());
+  const won = coupons(d.totals);
 
   return (
     <main className="wrap" style={{ padding: "18px 16px 80px" }}>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 10, justifyContent: "space-between", alignItems: "end" }}>
         <div>
-          <h1 className="f-display" style={{ fontSize: "clamp(30px, 7vw, 44px)", margin: 0 }}>Hisaab</h1>
-          <Help hi="Deewar ka calendar: jitni moti bindiyaan, us din utne khel. Kisi din ko chhuo, us din ka poora hisaab khulega." en="A wall calendar: bigger dots mean more games that day. Tap a day to see its full count." />
+          <h1 className="f-display" style={{ fontSize: "clamp(30px, 7vw, 44px)", margin: 0 }}>Stats</h1>
+          <Help en="Bigger dots mean more plays that day. Tap a day to see its numbers." />
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <button className={"plate small " + (table ? "" : "ghost")} aria-pressed={table} onClick={() => setTable(!table)}>Hisaab table</button>
-          <a className="plate small ghost" href={`/api/v1/shops/${shopId}/stats.csv?from=${d.from}&to=${d.to}${camp ? `&campaign=${camp}` : ""}`} download={`${slug}-hisaab.csv`}>CSV</a>
+          <button className={"plate small " + (table ? "" : "ghost")} aria-pressed={table} onClick={() => setTable(!table)}>{table ? "Show calendar" : "Show table"}</button>
+          <a className="plate small ghost" href={`/api/v1/shops/${shopId}/stats.csv?from=${d.from}&to=${d.to}${camp ? `&campaign=${camp}` : ""}`} download={`${slug}-stats.csv`}>Download CSV</a>
         </div>
       </div>
 
-      {/* campaign ribbons hang from the top as bookmark tabs */}
-      <div role="radiogroup" aria-label="Khel chuno" style={{ display: "flex", gap: 6, marginTop: 14, flexWrap: "wrap" }}>
-        {[{ id: null as string | null, name: "Sab khel" }, ...campaigns].map((c, i) => (
+      {/* one tab per game, plus all games */}
+      <div role="radiogroup" aria-label="Pick a game" style={{ display: "flex", gap: 6, marginTop: 14, flexWrap: "wrap" }}>
+        {[{ id: null as string | null, name: "All games" }, ...campaigns].map((c, i) => (
           <button key={c.id ?? "all"} role="radio" aria-checked={camp === c.id} onClick={() => pick(c.id)}
-            style={{ minHeight: 44, padding: "6px 12px 14px", border: "2px solid var(--ink)", borderTop: 0, cursor: "pointer", fontWeight: 700, color: i === 0 ? "var(--ink)" : "#fff",
+            style={{ minHeight: 44, padding: "6px 12px 14px", border: "2px solid var(--ink)", borderTop: 0, cursor: "pointer", fontWeight: 700, color: i === 0 ? "var(--ink)" : "#fff", maxWidth: "100%", overflowWrap: "anywhere",
               background: i === 0 ? "var(--haldi)" : RIB[(i - 1) % RIB.length], clipPath: "polygon(0 0,100% 0,100% 100%,50% 78%,0 100%)", transform: camp === c.id ? "translateY(6px)" : "none", transition: "transform .3s var(--spring-soft)" }}>
             {c.name}
           </button>
@@ -84,15 +92,14 @@ export default function CalendarWall({ shopId, slug, today, d: initial, campaign
       {initial.totals.scans === 0 && initial.totals.plays === 0 && (
         <div className="paper" style={{ padding: 14, marginTop: 16, display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
           <div style={{ flex: "1 1 240px" }}>
-            <b className="f-serif" style={{ fontSize: 19 }}>Calendar abhi khaali hai.</b>
-            <p style={{ margin: "4px 0 0" }}>Pehla khel khud khelo: dibba kholo, chakri ghumao, phir yahan wapas aao. Aaj ki taarikh par bindi lag jayegi.</p>
-            <p style={{ margin: "2px 0 0", fontSize: 14, opacity: 0.75 }}>Nothing yet. Play your own game once, come back, and today gets its first dot.</p>
+            <b className="f-serif" style={{ fontSize: 19 }}>No plays yet.</b>
+            <p style={{ margin: "4px 0 0" }}>Play your own game once and come back: today gets its first dot.</p>
           </div>
-          <a className="plate red" href={`/s/${slug}`}>Pehla khel khelo</a>
+          <a className="plate red" href={`/s/${slug}`}>Play your game</a>
         </div>
       )}
       {table ? (
-        <Hisaab d={d} />
+        <Table d={d} />
       ) : (
         <div style={{ position: "relative", maxWidth: 640, margin: "22px auto 0" }}>
           {/* the nail and the string */}
@@ -101,10 +108,10 @@ export default function CalendarWall({ shopId, slug, today, d: initial, campaign
             <circle cx="100" cy="8" r="6" fill="#8E9B94" stroke="#1C1210" strokeWidth="2.5" />
           </svg>
           <div style={{ border: "3px solid var(--ink)", boxShadow: "6px 8px 0 var(--ink)", background: "#FBF4E2", position: "relative", overflow: "hidden", opacity: loading ? 0.6 : 1, transition: "opacity .2s" }}>
-            {/* printed header plate */}
-            <div style={{ background: "var(--press-red)", color: "var(--newsprint)", padding: "12px 14px 10px", display: "flex", justifyContent: "space-between", alignItems: "end", borderBottom: "3px solid var(--ink)" }}>
-              <span className="f-display truck" style={{ fontSize: 30, ["--sh" as string]: "#F4B400", color: "#F5E9CF" }}>{month}</span>
-              <span className="f-serif" style={{ fontWeight: 700 }}>{d.totals.plays.toLocaleString("en-IN")} khel · {d.totals.redemptions} thappe</span>
+            {/* printed header plate: the range on the sheet and its totals, stacked on a phone */}
+            <div style={{ background: "var(--press-red)", color: "var(--newsprint)", padding: "10px 14px", display: "flex", flexWrap: "wrap", gap: "2px 14px", justifyContent: "space-between", alignItems: "baseline", borderBottom: "3px solid var(--ink)" }}>
+              <span className="f-serif" style={{ fontSize: 22, fontWeight: 700 }}>{fmt(start)} to {fmt(today)}</span>
+              <span style={{ fontWeight: 700 }}>{sheetPlays.toLocaleString("en-IN")} plays · {sheetGiven.toLocaleString("en-IN")} given</span>
             </div>
             {open ? (
               <DayPage day={byDay.get(open)} date={open} fresh={d.newVsOld.find((x) => x.day === open)} onBack={() => setOpen(null)} />
@@ -112,14 +119,14 @@ export default function CalendarWall({ shopId, slug, today, d: initial, campaign
               <div style={{ padding: 10, transformOrigin: "0 0", animation: tearing ? "tearOff .38s cubic-bezier(.5,0,.75,0) forwards" : undefined,
                 clipPath: tearing ? "polygon(0 0,100% 0,100% 100%,92% 97%,84% 100%,76% 97%,68% 100%,60% 97%,52% 100%,44% 97%,36% 100%,28% 97%,20% 100%,12% 97%,4% 100%,0 97%)" : undefined }}>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 4 }}>
-                  {DOW.map((w) => <div key={w} className="f-serif" style={{ textAlign: "center", fontSize: 12, fontWeight: 700 }}>{w}</div>)}
+                  {DOW.map((w) => <div key={w} className="f-serif" style={{ textAlign: "center", fontSize: 13, fontWeight: 700 }}>{w}</div>)}
                   {cells.map((day) => {
                     const x = byDay.get(day);
                     const isToday = day === today;
                     const future = day > today;
                     const r = x ? 1 + 7 * Math.sqrt(x.plays / peak) : 0;
                     return (
-                      <button key={day} disabled={future} onClick={() => tear(day)} aria-label={`${day}: ${x?.plays ?? 0} khel`}
+                      <button key={day} disabled={future} onClick={() => tear(day)} aria-label={`${fmt(day)}: ${x?.plays ?? 0} plays`}
                         style={{ aspectRatio: "1", minHeight: 44, border: "1.5px solid #C9B88F", background: "transparent", position: "relative", padding: 0, cursor: future ? "default" : "pointer", opacity: future ? 0.35 : 1 }}>
                         {x && x.plays > 0 && (
                           <svg viewBox="0 0 40 40" width="100%" height="100%" style={{ position: "absolute", inset: 0 }} aria-hidden="true">
@@ -132,7 +139,7 @@ export default function CalendarWall({ shopId, slug, today, d: initial, campaign
                     );
                   })}
                 </div>
-                <p style={{ fontSize: 13, margin: "8px 2px 0" }}>Bindiyaan jitni moti, us din utne khel. Kisi din ko chhuo: panna phatega aur us din ka hisaab dikhega.</p>
+                <p style={{ fontSize: 14, margin: "8px 2px 0" }}>Bigger dots, more plays. Tap a day to open it. Today is circled.</p>
               </div>
             )}
           </div>
@@ -140,24 +147,25 @@ export default function CalendarWall({ shopId, slug, today, d: initial, campaign
       )}
 
       <section style={{ marginTop: 34 }}>
-        <h2 className="f-serif" style={{ fontSize: 24, margin: "0 0 6px" }}>Rush ka naksha</h2>
-        <p style={{ margin: "0 0 10px", fontSize: 14 }}>Pichhle 4 hafte, har din aur har ghante ke khel. Jitna gehra, utni bheed.</p>
+        <h2 className="f-serif" style={{ fontSize: 24, margin: "0 0 6px" }}>Busy hours</h2>
+        <p style={{ margin: "0 0 10px", fontSize: 15 }}>Plays in the last 4 weeks, by day and hour. Bigger and darker means busier.</p>
         <div style={{ overflowX: "auto", border: "2px solid var(--ink)", background: "#FBF4E2", padding: 8 }}>
-          <div style={{ display: "grid", gridTemplateColumns: "48px repeat(24, minmax(11px, 1fr))", gap: 2, minWidth: 330 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "40px repeat(24, minmax(11px, 1fr))", gap: 2, minWidth: 330 }}>
             {rush.map((row, w) => (
               <div key={w} style={{ display: "contents" }}>
-                <span style={{ fontSize: 12, fontWeight: 700 }}>{DOW[w]}</span>
-                {row.map((n, h) => <span key={h} title={`${DOW[w]} ${h}:00, ${n} khel`} style={{ aspectRatio: "1", background: `radial-gradient(circle, #D7261E ${Math.round((n / rushPeak) * 62)}%, transparent ${Math.round((n / rushPeak) * 62) + 4}%)` }} />)}
+                <span style={{ fontSize: 13, fontWeight: 700 }}>{DOW[w]}</span>
+                {row.map((n, h) => <span key={h} title={`${DOW[w]} ${minuteLabel(h * 60)}: ${n} plays`} style={{ aspectRatio: "1", background: `radial-gradient(circle, #D7261E ${Math.round((n / rushPeak) * 62)}%, transparent ${Math.round((n / rushPeak) * 62) + 4}%)` }} />)}
               </div>
             ))}
             <span />
-            {Array.from({ length: 24 }, (_, h) => <span key={h} style={{ fontSize: 9, textAlign: "center" }}>{h % 6 === 0 ? h : ""}</span>)}
+            {Array.from({ length: 24 }, (_, h) => <span key={h} style={{ fontSize: 12, whiteSpace: "nowrap", overflow: "visible" }}>{h % 6 === 0 ? minuteLabel(h * 60) : ""}</span>)}
           </div>
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 160px), 1fr))", gap: 10, marginTop: 16 }}>
-          <Stat n={d.repeatVisitors} l="Pehchaane chehre" s={`${d.visitors} mein se, 2 ya zyada din aaye`} />
-          <Stat n={d.totals.wins ? Math.round((d.totals.redemptions / d.totals.wins) * 100) + "%" : "0%"} l="Inaam liye gaye" s={`${d.totals.redemptions} thappe, ${d.totals.wins} jeete`} />
-          <Stat n={rupees(d.totals.paise)} l="₹ diye" s="Jeete gaye inaam ki laagat" />
+        <p style={{ margin: "18px 0 6px", fontWeight: 700 }}>{fmt(d.from)} to {fmt(d.to)}</p>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 160px), 1fr))", gap: 10 }}>
+          <Stat n={d.repeatVisitors} l="Regular visitors" s={`Came on 2 or more days, of ${d.visitors} visitors`} />
+          <Stat n={won ? Math.round((d.totals.redemptions / won) * 100) + "%" : "0%"} l="Coupons used" s={`${d.totals.redemptions} given of ${won} won`} />
+          <Stat n={rupees(d.totals.paise)} l="Cost of prizes won" s="Counted when a prize is won, given or not" />
         </div>
       </section>
       <style>{`@keyframes tearOff { to { transform: translate(-30px, 160px) rotate(-14deg); opacity: 0 } }`}</style>
@@ -170,16 +178,17 @@ function Stat({ n, l, s }: { n: string | number; l: string; s: string }) {
     <div className="kraftp" style={{ padding: 12, boxShadow: "3px 4px 0 var(--ink)" }}>
       <div className="f-serif" style={{ fontSize: 28, fontWeight: 700 }}>{n}</div>
       <b>{l}</b>
-      <div style={{ fontSize: 13 }}>{s}</div>
+      <div style={{ fontSize: 14 }}>{s}</div>
     </div>
   );
 }
 
 function DayPage({ day, date, fresh, onBack }: { day?: Day; date: string; fresh?: { fresh: number; old: number }; onBack: () => void }) {
-  const x = day ?? { day: date, scans: 0, opens: 0, plays: 0, wins: 0, redemptions: 0, paise: 0, byHour: Array(24).fill(0) };
-  const hours = x.byHour.slice(5, 23);
+  const x = day ?? { day: date, scans: 0, opens: 0, plays: 0, wins: 0, consolations: 0, redemptions: 0, paise: 0, byHour: Array(24).fill(0) };
+  const hours = x.byHour;
   const peak = Math.max(1, ...hours);
-  const steps: [string, number][] = [["Scan", x.scans], ["Dibba khula", x.opens], ["Khel", x.plays], ["Jeete", x.wins], ["Thappe", x.redemptions]];
+  const busiest = hours.indexOf(Math.max(...hours));
+  const steps: [string, number][] = [["Scanned", x.scans], ["Saw prizes", x.opens], ["Played", x.plays], ["Won a coupon", coupons(x)], ["Given", x.redemptions]];
   const top = Math.max(1, x.scans, x.opens, x.plays);
   const dt = new Date(date + "T00:00:00Z");
   return (
@@ -189,28 +198,28 @@ function DayPage({ day, date, fresh, onBack }: { day?: Day; date: string; fresh?
           <div className="f-serif" style={{ fontSize: 54, fontWeight: 700, lineHeight: 1, color: "var(--press-red)" }}>{dt.getUTCDate()}</div>
           <div className="f-serif" style={{ fontWeight: 700 }}>{MONTHS[dt.getUTCMonth()]}, {DOW[(dt.getUTCDay() + 6) % 7]}</div>
         </div>
-        <button className="plate small" onClick={onBack}>Calendar par wapas</button>
+        <button className="plate small" onClick={onBack}>Back to calendar</button>
       </div>
 
-      <h3 className="f-serif" style={{ margin: "16px 0 6px" }}>Bheed ka samay</h3>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(18, minmax(0, 1fr))", gap: 2, alignItems: "end" }}>
+      <h3 className="f-serif" style={{ margin: "16px 0 2px" }}>Plays by hour</h3>
+      <p style={{ margin: "0 0 8px", fontSize: 14 }}>{x.plays ? `Busiest: ${minuteLabel(busiest * 60)}, ${hours[busiest]} ${hours[busiest] === 1 ? "play" : "plays"}.` : "No plays this day."}</p>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(24, minmax(0, 1fr))", gap: 2, alignItems: "end" }}>
         {hours.map((n, i) => (
-          <div key={i} style={{ display: "grid", justifyItems: "center" }}>
-            <svg viewBox="0 0 20 34" width="100%" style={{ maxWidth: 26 }} aria-label={`${i + 5}:00, ${n} khel`} role="img">
-              <clipPath id={`g${i}`}><path d="M2 2 h16 l-2 30 h-12z" /></clipPath>
-              <rect x="0" y={32 - 30 * (n / peak)} width="20" height={30 * (n / peak)} fill="#B9502B" clipPath={`url(#g${i})`} />
-              <path d="M2 2 h16 l-2 30 h-12z" fill="none" stroke="#1C1210" strokeWidth="1.5" />
-            </svg>
-            <span className="f-mono" style={{ fontSize: 9 }}>{n}</span>
-            <span style={{ fontSize: 9 }}>{(i + 5) % 12 || 12}</span>
-          </div>
+          <svg key={i} viewBox="0 0 20 34" width="100%" style={{ maxWidth: 22, justifySelf: "center" }} aria-label={`${minuteLabel(i * 60)}: ${n} plays`} role="img">
+            <clipPath id={`g${i}`}><path d="M2 2 h16 l-2 30 h-12z" /></clipPath>
+            <rect x="0" y={32 - 30 * (n / peak)} width="20" height={30 * (n / peak)} fill="#B9502B" clipPath={`url(#g${i})`} />
+            <path d="M2 2 h16 l-2 30 h-12z" fill="none" stroke="#1C1210" strokeWidth="1.5" />
+          </svg>
         ))}
       </div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", fontSize: 12, marginTop: 2 }}>
+        {[0, 6, 12, 18].map((h) => <span key={h}>{minuteLabel(h * 60)}</span>)}
+      </div>
 
-      <h3 className="f-serif" style={{ margin: "18px 0 6px" }}>Tilli se tilli</h3>
+      <h3 className="f-serif" style={{ margin: "18px 0 6px" }}>From scan to prize</h3>
       <div style={{ display: "grid", gap: 6 }}>
         {steps.map(([l, n], i) => (
-          <div key={l} style={{ display: "grid", gridTemplateColumns: "96px 1fr auto", alignItems: "center", gap: 8 }}>
+          <div key={l} style={{ display: "grid", gridTemplateColumns: "minmax(84px, 112px) 1fr auto", alignItems: "center", gap: 8 }}>
             <span style={{ fontWeight: 700, fontSize: 14 }}>{l}</span>
             <svg viewBox="0 0 200 12" width="100%" height="12" preserveAspectRatio="none" aria-hidden="true">
               <rect x="0" y="3" width={Math.max(2, 190 * (n / top))} height="6" fill="#E2CDA2" stroke="#1C1210" strokeWidth="1" />
@@ -220,25 +229,25 @@ function DayPage({ day, date, fresh, onBack }: { day?: Day; date: string; fresh?
           </div>
         ))}
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 16 }}>
-        <Stat n={`${fresh?.fresh ?? 0} / ${fresh?.old ?? 0}`} l="Naye / purane" s="Us din pehli baar vs pehle bhi aaye" />
-        <Stat n={rupees(x.paise)} l="₹ diye" s={`${x.wins} inaam`} />
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10, marginTop: 16 }}>
+        <Stat n={`${fresh?.fresh ?? 0} / ${fresh?.old ?? 0}`} l="New / returning" s="First visit that day, or came before" />
+        <Stat n={rupees(x.paise)} l="Cost of prizes won" s={`${coupons(x)} ${coupons(x) === 1 ? "coupon" : "coupons"}`} />
       </div>
     </div>
   );
 }
 
-function Hisaab({ d }: { d: S }) {
+function Table({ d }: { d: S }) {
   const rows = [...d.days].reverse();
   return (
     <div style={{ overflowX: "auto", marginTop: 18 }}>
       <table style={{ borderCollapse: "collapse", width: "100%", minWidth: 520, background: "#FBF4E2", border: "2px solid var(--ink)" }}>
-        <thead><tr>{["Din", "Scan", "Dibba khula", "Khel", "Jeete", "Thappe", "₹ diye"].map((h) => <th key={h} style={{ textAlign: "left", padding: 8, borderBottom: "2px solid var(--ink)", fontSize: 14 }}>{h}</th>)}</tr></thead>
+        <thead><tr>{["Day", "Scans", "Saw prizes", "Plays", "Coupons won", "Given", "Cost"].map((h) => <th key={h} style={{ textAlign: "left", padding: 8, borderBottom: "2px solid var(--ink)", fontSize: 14 }}>{h}</th>)}</tr></thead>
         <tbody>
-          <tr style={{ fontWeight: 800, background: "#F4E1B0" }}><td style={{ padding: 8 }}>Kul</td><td>{d.totals.scans}</td><td>{d.totals.opens}</td><td>{d.totals.plays}</td><td>{d.totals.wins}</td><td>{d.totals.redemptions}</td><td>{rupees(d.totals.paise)}</td></tr>
+          <tr style={{ fontWeight: 800, background: "#F4E1B0" }}><td style={{ padding: 8 }}>Total</td><td>{d.totals.scans}</td><td>{d.totals.opens}</td><td>{d.totals.plays}</td><td>{coupons(d.totals)}</td><td>{d.totals.redemptions}</td><td>{rupees(d.totals.paise)}</td></tr>
           {rows.map((r) => (
             <tr key={r.day} className="f-mono" style={{ borderTop: "1px solid #C9B88F" }}>
-              <td style={{ padding: 8 }}>{r.day}</td><td>{r.scans}</td><td>{r.opens}</td><td>{r.plays}</td><td>{r.wins}</td><td>{r.redemptions}</td><td>{rupees(r.paise)}</td>
+              <td style={{ padding: 8 }}>{fmt(r.day)}</td><td>{r.scans}</td><td>{r.opens}</td><td>{r.plays}</td><td>{coupons(r)}</td><td>{r.redemptions}</td><td>{rupees(r.paise)}</td>
             </tr>
           ))}
         </tbody>
