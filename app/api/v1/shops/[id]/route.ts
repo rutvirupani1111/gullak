@@ -2,14 +2,14 @@ import { z } from "zod";
 import { route, body, ok, fail } from "@/lib/http";
 import { admin, withShop } from "@/lib/db";
 import { ownerShop } from "@/lib/session";
-import { PALETTES } from "@/lib/art";
-import { KEEPER } from "@/lib/server/shop";
+import { KEEPER, PALETTE, firstGrapheme, purgeShopsIn } from "@/lib/server/shop";
 
 const S = z.object({
   name: z.string().trim().min(2).max(60).optional(), name_local: z.string().trim().max(60).nullable().optional(),
   address: z.string().trim().min(3).max(140).optional(), city: z.string().trim().min(2).max(40).optional(),
-  language: z.enum(["hi", "en", "hinglish"]).optional(), palette: z.string().refine((p) => p in PALETTES).optional(),
-  initial: z.string().trim().min(1).max(2).optional(),
+  // the palette list itself, never a key lookup: "constructor" is "in" every object
+  language: z.enum(["hi", "en", "hinglish"]).optional(), palette: PALETTE.optional(),
+  initial: z.string().max(16).transform(firstGrapheme).pipe(z.string().min(1)).optional(),
   keeper: KEEPER.optional(),
 });
 type Ctx = { params: Promise<{ id: string }> };
@@ -34,9 +34,6 @@ export const DELETE = route<Ctx>(async (req, { params }) => {
   const shop = await ownerShop((await params).id);
   const { confirm } = await body(req, z.object({ confirm: z.string().max(40) }));
   if (confirm !== shop.slug) return fail(400, "confirm_mismatch", "Web naam theek se likho, tabhi dukaan hategi.", "Type the shop's web name exactly to remove it.");
-  await admin(async (q) => {
-    for (const t of ["redemptions", "gift_slips", "comeback_tokens", "coupons", "plays"]) await q.query(`delete from ${t} where shop_id = $1`, [shop.id]);
-    await q.query("delete from shops where id = $1", [shop.id]);
-  });
+  await admin((q) => purgeShopsIn(q, [shop.id]));
   return ok({ deleted: true });
 });

@@ -78,10 +78,26 @@ export function ipHash(ip: string): Buffer {
   const day = new Date().toISOString().slice(0, 10);
   return hmac(key32("APP_SECRET"), "ip:" + day + ":" + subnet(ip));
 }
+/** The /64 an IPv6 address sits in, written out in full, or null for an IPv4 address. */
+function v6Prefix(ip: string): string | null {
+  const a = ip.split("%")[0].toLowerCase();
+  if (!a.includes(":")) return null;
+  const tail = a.slice(a.lastIndexOf(":") + 1);
+  if (tail.includes(".")) return null; // ::ffff:1.2.3.4 is an IPv4 address
+  const [head, rest] = a.split("::");
+  const h = head ? head.split(":") : [];
+  const t = rest !== undefined && rest !== "" ? rest.split(":") : [];
+  const groups = a.includes("::") ? [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill("0"), ...t] : a.split(":");
+  return groups.slice(0, 4).map((g) => (parseInt(g, 16) || 0).toString(16)).join(":") + "::/64";
+}
+const v4Of = (ip: string) => ip.slice(ip.lastIndexOf(":") + 1);
 export function subnet(ip: string): string {
-  if (ip.includes(":")) return ip.split(":").slice(0, 4).join(":") + "::/56";
-  return ip.split(".").slice(0, 3).join(".") + ".0/24";
+  return v6Prefix(ip) ?? v4Of(ip).split(".").slice(0, 3).join(".") + ".0/24";
+}
+/** One network: a phone line's whole IPv6 /64, which its owner can rotate through freely, or one IPv4 address. */
+export function netOf(ip: string): string {
+  return v6Prefix(ip) ?? v4Of(ip);
 }
 
-/** Rate-limit keys never hold a raw address: an HMAC of the IP, cut short. */
-export const ipKey = (ip: string) => appHmac("rk:" + ip).toString("base64url").slice(0, 22);
+/** Rate-limit keys never hold a raw address: an HMAC of the network, cut short. */
+export const ipKey = (ip: string) => appHmac("rk:" + netOf(ip)).toString("base64url").slice(0, 22);

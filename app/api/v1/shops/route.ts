@@ -2,12 +2,12 @@ import { z } from "zod";
 import { route, body, ok } from "@/lib/http";
 import { admin } from "@/lib/db";
 import { requireOwner } from "@/lib/session";
-import { KEEPER, PALETTE, createShop, createStarterCampaign } from "@/lib/server/shop";
+import { KEEPER, PALETTE, createShop, createStarterCampaign, firstGrapheme } from "@/lib/server/shop";
 import { slugAllowed } from "@/lib/keeper";
 
 const S = z.object({
   name: z.string().trim().min(2).max(60), name_local: z.string().trim().max(60).optional(), address: z.string().trim().min(3).max(140), city: z.string().trim().min(2).max(40),
-  language: z.enum(["hi", "en", "hinglish"]), palette: PALETTE, initial: z.string().trim().min(1).max(2),
+  language: z.enum(["hi", "en", "hinglish"]), palette: PALETTE, initial: z.string().max(16),
   // "demo-" marks a throwaway sandbox and the template shop's name is taken for good, so a real shop can never look like either
   slug: z.string().regex(/^[a-z0-9-]{3,40}$/).refine(slugAllowed, { message: "reserved" }),
   keeper: KEEPER,
@@ -16,7 +16,9 @@ export const POST = route(async (req) => {
   const b = await body(req, S);
   const o = await requireOwner();
   const shop = await admin(async (q) => {
-    const s = await createShop(q, { ...b, ownerId: o.id });
+    // a whole first letter, never half an emoji; if what came is not one, the name's first letter
+    const initial = firstGrapheme(b.initial) || firstGrapheme(b.name) || "?";
+    const s = await createShop(q, { ...b, initial, ownerId: o.id });
     await createStarterCampaign(q, s.id);
     return s;
   });

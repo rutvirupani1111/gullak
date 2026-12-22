@@ -3,7 +3,7 @@ import { randomInt, randomBytes, timingSafeEqual } from "node:crypto";
 import { admin, HttpError, withShop, type Q, type Row } from "../db";
 import { appHmac, canonical, hmac, ipHash, sha256, signWith, subnet } from "../crypto";
 import { CROCKFORD, luhnChar } from "../code";
-import { isOpenAt, localDay, localParts, nextLocalMinute, nextPlayAt, periodBucket } from "../time";
+import { isOpenAt, localDay, localDayStart, localParts, nextLocalMinute, nextPlayAt, periodBucket } from "../time";
 import { tierCapFor, tossHits, type Throw } from "../toss-sim";
 import { leadingZeroBits, sha256 as sha256js, utf8 } from "../sha256";
 
@@ -22,6 +22,12 @@ export async function currentCampaign(q: Q, shopId: string) {
     [shopId],
   );
 }
+/** Live and inside its dates: a game someone can actually play today (open hours aside). */
+export function isRunning(c: Row | null | undefined, now = new Date()): c is Row {
+  return !!c && c.status === "live" && new Date(c.starts_at) <= now && new Date(c.ends_at) > now;
+}
+/** The small prize that never runs out. It is the fallback of every draw. */
+export const isFloor = (p: Row) => p.kind === "consolation" || p.kind === "none";
 
 // ---------- rate buckets (token bucket per key, stored in Postgres) ----------
 export async function takeToken(key: string, capacity: number, perSec: number, cost = 1): Promise<number> {
@@ -111,18 +117,25 @@ export async function availablePrizes(q: Q, c: Row, tierCap = 3, lock = false): 
     [c.id, day],
   );
   const spent = (await q.one<{ spent_paise: number }>("select spent_paise from campaign_daily where campaign_id = $1 and day = $2", [c.id, day]))?.spent_paise ?? 0;
+  const budget = Number(c.daily_budget_paise) || 0;
   return prizes.map((p) => {
     const out =
       (p.remaining !== null && p.remaining <= 0) ||
       (p.daily_cap !== null && p.issued_today >= p.daily_cap) ||
-      (p.cost_paise > 0 && spent + p.cost_paise > c.daily_budget_paise) ||
+      // the daily budget stops real prizes; 0 means no limit, and the prize that never runs out is always given
+      (budget > 0 && !isFloor(p) && p.cost_paise > 0 && spent + p.cost_paise > budget) ||
       p.tier > tierCap;
     return { ...p, available: !out };
   });
 }
 export function layoutOf(prizes: Row[]) {
   const live = prizes.filter((p) => p.available && p.weight > 0);
-  const total = live.reduce((a, p) => a + p.weight, 0) || 1;
+  if (!live.length) {
+    // every weighted prize is out for today: the draw falls back to the floor prize, so it is the whole wheel
+    const floor = prizes.find((p) => p.available && isFloor(p));
+    return floor ? [{ prizeId: floor.id as string, pct: 100 }] : [];
+  }
+  const total = live.reduce((a, p) => a + p.weight, 0);
   return live.map((p) => ({ prizeId: p.id as string, pct: Math.round((p.weight / total) * 10000) / 100 }));
 }
 
@@ -142,19 +155,50 @@ export function playBucket(c: Row, d = new Date()) {
 }
 function nextPlay(c: Row, d = new Date()) {
   if (c.play_period === "day" && c.close_minute < c.open_minute) return nextLocalMinute(c.open_minute, d);
-  return nextPlayAt(c.play_period, new Date(c.ends_at), d);
+  const at = nextPlayAt(c.play_period, new Date(c.ends_at), d);
+  if (c.play_period === "campaign") return at;
+  // the next day or week may begin while the shop is shut: the countdown runs to when it opens
+  const t = new Date(at);
+  return isOpenAt(localParts(t).minute, c.open_minute, c.close_minute) ? at : nextLocalMinute(c.open_minute, t);
 }
+/** When the current play period began. A play since then counts even if the owner switched day, week or campaign mid-way. */
+function periodStart(c: Row, d = new Date()): Date {
+  if (c.play_period === "campaign") return new Date(0);
+  const p = localParts(d);
+  if (c.play_period === "week") return localDayStart(p.y, p.m, p.d - ((p.dow + 6) % 7));
+  // a night window (6 pm to 1 am) is one day that began at opening time, maybe yesterday
+  if (c.close_minute < c.open_minute) return new Date(localDayStart(p.y, p.m, p.d - (p.minute < c.close_minute ? 1 : 0)).getTime() + c.open_minute * 60000);
+  return localDayStart(p.y, p.m, p.d);
+}
+/** Has this phone already had its play this period? Gift and comeback plays are extra and never count. */
+async function playedThisPeriod(q: Q, c: Row, deviceId: string) {
+  const r = await q.one(
+    `select 1 from plays where campaign_id = $1 and device_id = $2 and (period_bucket = $3 or created_at >= $4)
+       and period_bucket not like 'gift:%' and period_bucket not like 'cb:%' limit 1`,
+    [c.id, deviceId, playBucket(c), periodStart(c)],
+  );
+  return !!r;
+}
+const PLAYED: Record<string, [string, string]> = {
+  day: ["Aaj khel liya. Kal phir aana.", "You have played today. Come back tomorrow."],
+  week: ["Is hafte khel liya. Agle hafte phir aana.", "You have played this week. Come back next week."],
+  campaign: ["Yeh khel aap khel chuke ho. Ismein ek hi baar khel sakte hain.", "You have played this game. It is one play per phone."],
+};
 
-// ---------- scans: one per phone per shop per day, and only from a phone that already has its cookie ----------
-export async function logScan(q: Q, shopId: string, campaignId: string | null, deviceId: string, src: string) {
-  await q.query("select pg_advisory_xact_lock(hashtextextended($1, 7))", ["scan:" + shopId + ":" + deviceId]);
+// ---------- scans and opens: each counts once per phone per shop per day ----------
+async function logOnce(q: Q, kind: "scan" | "open", shopId: string, campaignId: string | null, deviceId: string, src: string | null) {
+  await q.query("select pg_advisory_xact_lock(hashtextextended($1, 7))", [kind + ":" + shopId + ":" + deviceId]);
   await q.query(
     `insert into events (shop_id, campaign_id, device_id, kind, src)
-     select $1, $2, $3, 'scan', $4
-     where not exists (select 1 from events where shop_id = $1 and device_id = $3 and kind = 'scan'
+     select $1, $2, $3, $5, $4
+     where not exists (select 1 from events where shop_id = $1 and device_id = $3 and kind = $5
                        and created_at >= date_trunc('day', now() + interval '330 minutes') - interval '330 minutes')`,
-    [shopId, campaignId, deviceId, src],
+    [shopId, campaignId, deviceId, src, kind],
   );
+}
+/** A scan counts only from a phone that already has its cookie; a first visit is counted by /ready as the box opens. */
+export async function logScan(q: Q, shopId: string, campaignId: string | null, deviceId: string, src: string) {
+  await logOnce(q, "scan", shopId, campaignId, deviceId, src);
 }
 
 // ---------- optional geofence: the browser location is checked against the shop and never stored ----------
@@ -208,28 +252,31 @@ export async function ready(slug: string, deviceId: string, ip: string, input: {
     // a phone on its first visit has no cookie yet when the page loads, so its scan is counted here, once, as the box opens
     await logScan(q, shop.id, c?.id ?? null, deviceId, input.src ?? "direct");
     if (!c) return { eligible: false, reason: "ended", visitN, campaign: null, prizes: [], challenge: null };
-    await q.query("insert into events (shop_id, campaign_id, device_id, kind) values ($1,$2,$3,'open')", [shop.id, c.id, deviceId]);
-    const prizes = await availablePrizes(q, c);
+    await logOnce(q, "open", shop.id, c.id, deviceId, null);
+    let reason = eligibilityWindow(c);
+    // a paused or finished game publishes no odds: nobody can play it
+    const shut = reason === "ended" || reason === "paused";
+    const prizes: (Row & { available: boolean })[] = shut ? [] : await availablePrizes(q, c);
     const layout = layoutOf(prizes);
-    const pub = prizes.map((p) => ({
-      id: p.id, label_hi: p.label_hi, label_en: p.label_en, kind: p.kind, tier: p.tier,
-      remaining: p.remaining, total: p.total_stock, pct: layout.find((l) => l.prizeId === p.id)?.pct ?? 0,
-    }));
+    // a jar the owner set to 0% is not on the board; the floor prize always is, since every draw falls back to it
+    const pub = prizes
+      .filter((p) => p.weight > 0 || isFloor(p))
+      .map((p) => ({
+        id: p.id, label_hi: p.label_hi, label_en: p.label_en, kind: p.kind, tier: p.tier, minBill: p.min_bill_paise,
+        remaining: p.remaining, total: p.total_stock, pct: layout.find((l) => l.prizeId === p.id)?.pct ?? 0,
+      }));
     const campaign = { id: c.id, game: c.strict_skill ? "toss" : c.game, title_hi: c.title_hi, title_en: c.title_en, period: c.play_period, open_minute: c.open_minute, close_minute: c.close_minute, live_qr_required: c.live_qr_required, geofence_m: shop.lat != null && shop.lng != null ? ((c.geofence_m as number | null) ?? null) : null };
     const base = { visitN, campaign, prizes: pub, layout };
-    let reason = eligibilityWindow(c);
+    if (!reason && !layout.length) reason = "sold_out";
     if (r < 0) reason = reason ?? "rate_limited";
     // the location is asked for only when the customer presses Khelo, so /ready treats the geofence as passed for now
     const fenced = geoCheck(c, shop, undefined) !== null;
     const bonus = await bonusBucket(q, c, deviceId, input.giftToken, input.comebackToken, input.lqt, fenced ? true : null);
     if (!reason && c.live_qr_required && !liveTokenValid(c.live_secret, input.lqt) && !bonus?.cb) reason = "live_qr_required";
     let nextAt: string | undefined;
-    if (!reason && !bonus) {
-      const played = await q.one("select id from plays where campaign_id = $1 and device_id = $2 and period_bucket = $3", [c.id, deviceId, playBucket(c)]);
-      if (played) {
-        reason = "already_played";
-        nextAt = nextPlay(c);
-      }
+    if (!reason && !bonus && (await playedThisPeriod(q, c, deviceId))) {
+      reason = "already_played";
+      nextAt = nextPlay(c);
     }
     const bits = await powBits(ip, c.id);
     if (bits === null && !reason) {
@@ -262,8 +309,8 @@ export async function play(slug: string, deviceId: string, ip: string, input: Pl
   const shop = await shopBySlug(slug);
   if (!shop) throw new HttpError(404, "not_found", "Yeh dukaan nahi mili.", "This shop was not found.");
 
-  // 1. idempotency: a repeated key gets the stored result back, byte for byte.
-  const prior = await withShop(shop.id, (q) => storedResult(q, input.idempotencyKey));
+  // 1. idempotency: a repeated key from the same phone gets the stored result back, byte for byte.
+  const prior = await withShop(shop.id, (q) => storedResult(q, input.idempotencyKey, deviceId));
   if (prior) return prior;
 
   const pow = await checkPow(input.nonce, input.pow);
@@ -293,6 +340,31 @@ export async function play(slug: string, deviceId: string, ip: string, input: Pl
       await logAbuse(shop.id, c.id, "subnet_velocity", deviceId, ip);
       throw new HttpError(429, "rate_limited", "Is network se bahut khel ho gaye. Thodi der baad aana.", "Too many plays from this network. Come back later.");
     }
+    const already = () => {
+      const [hi, en] = PLAYED[c.play_period] ?? PLAYED.day;
+      return new HttpError(409, "already_played", hi, en, { nextPlayAt: nextPlay(c) });
+    };
+    if (!bonus && (await playedThisPeriod(q, c, deviceId))) {
+      const again = await storedResult(q, input.idempotencyKey, deviceId);
+      if (again) return again;
+      await logAbuse(shop.id, c.id, "already_played", deviceId, ip);
+      throw already();
+    }
+
+    // 2. skill sets a tier ceiling; the server re-runs the simulation and ignores any client score.
+    let hits: number | null = null;
+    let tierCap = 3;
+    if (c.game === "toss" || c.strict_skill) {
+      const phase = (parseInt(sha256(deviceId + c.id + localDay()).toString("hex").slice(0, 6), 16) / 0xffffff) * Math.PI * 2;
+      hits = tossHits(input.toss?.throws ?? [], phase);
+      tierCap = tierCapFor(hits);
+    }
+
+    // 3. lock this campaign's prize rows. With nothing left to give, the play is not used up.
+    const all = await availablePrizes(q, c, tierCap, true);
+    const candidates = all.filter((p) => p.available && p.weight > 0);
+    const floor = all.find((p) => p.available && isFloor(p)) ?? all.find(isFloor);
+    if (!candidates.length && !floor) throw new HttpError(409, "sold_out", "Aaj ke inaam khatam. Kal phir aana.", "Today's prizes are finished. Come back tomorrow.");
 
     const bucket = bonus?.bucket ?? playBucket(c);
     const customer = await q.one("select id from customers where shop_id = $1 and device_id = $2 and phone_hash is not null and deleted_at is null limit 1", [shop.id, deviceId]);
@@ -302,27 +374,16 @@ export async function play(slug: string, deviceId: string, ip: string, input: Pl
       [shop.id, c.id, deviceId, customer?.id ?? null, bucket, input.idempotencyKey, ipHash(ip)],
     );
     if (!ins) {
-      const again = await storedResult(q, input.idempotencyKey);
+      const again = await storedResult(q, input.idempotencyKey, deviceId);
       if (again) return again;
       await logAbuse(shop.id, c.id, "already_played", deviceId, ip);
-      throw new HttpError(409, "already_played", "Aaj khel liya. Kal phir aana.", "You have played today. Come back tomorrow.", { nextPlayAt: nextPlay(c) });
+      throw already();
     }
     if (bonus?.cb) await q.query("update comeback_tokens set used_play_id = $1 where id = $2", [ins.id, bonus.cb.id]);
     if (bonus?.gift) await q.query("update gift_slips set used_play_id = $1 where id = $2", [ins.id, bonus.gift.id]);
 
-    // 6. skill sets a tier ceiling; the server re-runs the simulation and ignores any client score.
-    let hits: number | null = null;
-    let tierCap = 3;
-    if (c.game === "toss" || c.strict_skill) {
-      const phase = (parseInt(sha256(deviceId + c.id + localDay()).toString("hex").slice(0, 6), 16) / 0xffffff) * Math.PI * 2;
-      hits = tossHits(input.toss?.throws ?? [], phase);
-      tierCap = tierCapFor(hits);
-    }
-
-    // 7-8. lock this campaign's prize rows, then draw with crypto randomness over the live weights.
-    const all = await availablePrizes(q, c, tierCap, true);
-    const candidates = all.filter((p) => p.available && p.weight > 0);
-    const layout = layoutOf(await availablePrizes(q, c, 3));
+    // 4. draw with crypto randomness over the live weights.
+    let layout = layoutOf(await availablePrizes(q, c, 3));
     let chosen: Row | undefined;
     const total = candidates.reduce((a, p) => a + p.weight, 0);
     if (total > 0) {
@@ -335,12 +396,15 @@ export async function play(slug: string, deviceId: string, ip: string, input: Pl
         r -= p.weight;
       }
     }
-    // 9. decrement stock under the lock; the guard falls back to the consolation.
+    // 5. decrement stock under the lock; the guard falls back to the floor prize.
     if (chosen && chosen.remaining !== null) {
       const dec = await q.one("update prizes set remaining = remaining - 1 where id = $1 and remaining > 0 returning id", [chosen.id]);
       if (!dec) chosen = undefined;
     }
-    if (!chosen) chosen = all.find((p) => p.kind === "consolation" || p.kind === "none");
+    if (!chosen) chosen = floor;
+    // the wheel must be able to land where the draw did: a fallback to a floor prize at 0% means it was the only prize left
+    if (chosen && !layout.some((l) => l.prizeId === chosen!.id && l.pct > 0)) layout = [{ prizeId: chosen.id as string, pct: 100 }];
+    const real = !!chosen && !isFloor(chosen);
     const day = localDay();
     const cost = chosen?.cost_paise ?? 0;
     if (chosen) {
@@ -355,11 +419,11 @@ export async function play(slug: string, deviceId: string, ip: string, input: Pl
        on conflict (campaign_id, day) do update set spent_paise = campaign_daily.spent_paise + $4, plays = campaign_daily.plays + 1`,
       [shop.id, c.id, day, cost],
     );
-    await q.query("update plays set toss_hits = $2, prize_id = $3, layout = $4 where id = $1", [ins.id, hits, chosen?.id ?? null, JSON.stringify(layout)]);
+    await q.query("update plays set toss_hits = $2, prize_id = $3, layout = $4, outcome = $5 where id = $1", [ins.id, hits, chosen?.id ?? null, JSON.stringify(layout), real ? "win" : "lose"]);
     await q.query("insert into events (shop_id, campaign_id, device_id, kind) values ($1,$2,$3,'play')", [shop.id, c.id, deviceId]);
     await q.query("insert into visits (shop_id, device_id, day) values ($1,$2,$3) on conflict do nothing", [shop.id, deviceId, day]);
 
-    // 11. mint, sign and store the coupon.
+    // 6. mint, sign and store the coupon. Only a real prize is a win; the floor prize is counted on its own.
     if (chosen && chosen.kind !== "none") {
       const key = await q.one("select kv, private_key_enc from shop_keys where shop_id = $1 and retired_at is null order by kv desc limit 1", [shop.id]);
       const issued = new Date(ins.created_at);
@@ -375,29 +439,28 @@ export async function play(slug: string, deviceId: string, ip: string, input: Pl
         );
         if (done) break;
       }
-      await q.query("update plays set outcome = 'win' where id = $1", [ins.id]);
-      await q.query("insert into events (shop_id, campaign_id, device_id, kind, paise) values ($1,$2,$3,'win',$4)", [shop.id, c.id, deviceId, cost]);
+      await q.query("insert into events (shop_id, campaign_id, device_id, kind, paise) values ($1,$2,$3,$4,$5)", [shop.id, c.id, deviceId, real ? "win" : "consolation", cost]);
     }
-    const out = await storedResult(q, input.idempotencyKey);
+    const out = await storedResult(q, input.idempotencyKey, deviceId);
     return out!;
   });
 }
 
 /** Rebuilds the /play response from stored rows only, so a retry is byte-identical. */
-async function storedResult(q: Q, key: string, layoutOverride?: { prizeId: string; pct: number }[]) {
+async function storedResult(q: Q, key: string, deviceId: string) {
   const p = await q.one(
     `select pl.id, pl.layout, pl.outcome, pl.toss_hits, pl.campaign_id, pr.id as prize_id, pr.label_hi, pr.label_en, pr.kind, pr.value, pr.min_bill_paise,
             co.id as coupon_id, co.payload, encode(co.sig, 'base64') as sig
      from plays pl left join prizes pr on pr.id = pl.prize_id left join coupons co on co.play_id = pl.id
-     where pl.idempotency_key = $1`,
-    [key],
+     where pl.idempotency_key = $1 and pl.device_id = $2`,
+    [key, deviceId],
   );
   if (!p) return null;
-  let layout = (p.layout as { prizeId: string; pct: number }[] | null) ?? layoutOverride;
+  let layout = p.layout as { prizeId: string; pct: number }[] | null;
   if (!layout) {
     const c = await q.one("select * from campaigns where id = $1", [p.campaign_id]);
     layout = layoutOf(await availablePrizes(q, c!, 3));
-    if (p.prize_id && !layout.find((l) => l.prizeId === p.prize_id)) layout = [...layout, { prizeId: p.prize_id, pct: 0 }];
+    if (p.prize_id && !layout.some((l) => l.prizeId === p.prize_id && l.pct > 0)) layout = [{ prizeId: p.prize_id as string, pct: 100 }];
   }
   return {
     playId: p.id as string,

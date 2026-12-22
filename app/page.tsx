@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { admin, withShop } from "@/lib/db";
-import { availablePrizes, currentCampaign, layoutOf } from "@/lib/server/game";
+import { availablePrizes, currentCampaign, isRunning, layoutOf } from "@/lib/server/game";
 import { pal } from "@/lib/art";
 import { Bulbs, GullakArt } from "@/components/art";
 import { Sky } from "@/components/lane/Sky";
@@ -20,9 +20,10 @@ async function demoTray() {
     const shop = await admin((q) => q.one("select id, slug, palette, initial, name from shops where slug = $1", [DEMO]));
     if (!shop) return null;
     const prizes = await withShop(shop.id, async (q) => {
+      // the tray prints today's odds only for a game someone can play right now
       const c = await currentCampaign(q, shop.id);
-      if (!c) return [];
-      const list = await availablePrizes(q, c);
+      if (!isRunning(c)) return [];
+      const list = await availablePrizes(q, c!);
       const layout = layoutOf(list);
       return list
         .map((p) => ({ label: p.label_hi as string, pct: layout.find((l) => l.prizeId === p.id)?.pct ?? 0, remaining: p.remaining as number | null }))

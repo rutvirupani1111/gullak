@@ -2,7 +2,7 @@ import "server-only";
 import { HttpError, withShop } from "../db";
 import { isValidCode, normalise, parseQr } from "../code";
 import { moharSvg } from "../art";
-import { timeLabel } from "../time";
+import { whenLabel } from "../time";
 
 type Staff = { id: string; name: string; shop_id: string; slug: string; shop_name: string };
 
@@ -11,11 +11,7 @@ export async function lookup(st: Staff, b: { code?: string; qr?: string }) {
   if (b.qr) {
     const p = parseQr(b.qr);
     if (!p) throw new HttpError(400, "bad_qr", "Yeh Gullak ka QR nahi hai.", "This is not a Gullak QR.");
-    if (p.slug !== st.slug) {
-      const other = await withShop(st.shop_id, async () => null);
-      void other;
-      return { state: "wrong_shop", otherSlug: p.slug };
-    }
+    if (p.slug !== st.slug) return { state: "wrong_shop", otherSlug: p.slug };
     code = p.code;
   }
   if (!isValidCode(code)) throw new HttpError(400, "bad_code", "Code galat lag raha hai. Dobara dekho.", "That code looks wrong. Check it again.");
@@ -38,7 +34,8 @@ export async function lookup(st: Staff, b: { code?: string; qr?: string }) {
       mohar: moharSvg(c.sig64, c.palette, c.initial),
       visitN: c.visit_n,
       redeemedAt: c.redeemed_at,
-      redeemedAtLabel: c.redeemed_at ? timeLabel(c.redeemed_at) : null,
+      // a coupon lives 7 days, so a stamp from another day says which day
+      redeemedAtLabel: c.redeemed_at ? whenLabel(c.redeemed_at) : null,
       redeemedBy: c.redeemed_by,
       redemptionId: c.redemption_id,
     };
@@ -49,13 +46,19 @@ export async function redeem(st: Staff, couponId: string, key: string) {
   return withShop(st.shop_id, async (q) => {
     const prior = await q.one("select id, created_at, coupon_id from redemptions where idempotency_key = $1", [key]);
     if (prior) return { redemptionId: prior.id, redeemedAt: prior.created_at };
-    const live = await q.one("select r.created_at, r.staff_name from redemptions r where r.coupon_id = $1 and r.undone_at is null", [couponId]);
-    if (live) throw new HttpError(409, "already_redeemed", `Diya gaya ${timeLabel(live.created_at)}, ${live.staff_name ?? "staff"} ne.`, `Already given at ${timeLabel(live.created_at)} by ${live.staff_name ?? "staff"}.`, { at: live.created_at, by: live.staff_name });
+    const given = async () => {
+      const live = await q.one("select r.created_at, r.staff_name from redemptions r where r.coupon_id = $1 and r.undone_at is null", [couponId]);
+      if (live) throw new HttpError(409, "already_redeemed", `Diya gaya ${whenLabel(live.created_at)}, ${live.staff_name ?? "staff"} ne.`, `Already given at ${whenLabel(live.created_at)} by ${live.staff_name ?? "staff"}.`, { at: live.created_at, by: live.staff_name });
+    };
+    await given();
     const upd = await q.one("update coupons set status = 'redeemed' where id = $1 and shop_id = $2 and status = 'issued' and expires_at > now() returning id, cost_paise, campaign_id, device_id", [couponId, st.shop_id]);
     if (!upd) {
+      // two counter phones pressing at once: the one that waited sees the stamp the other just made
+      await given();
       const c = await q.one("select status, expires_at from coupons where id = $1", [couponId]);
       if (!c) throw new HttpError(404, "not_found", "Coupon nahi mila.", "Coupon not found.");
       if (c.status === "void") throw new HttpError(409, "void", "Yeh coupon radd hai.", "This coupon is void.");
+      if (c.status === "redeemed") throw new HttpError(409, "already_redeemed", "Abhi abhi kisi aur ne thappa lagaya.", "Someone stamped this a moment ago.");
       throw new HttpError(409, "expired", "Yeh coupon khatam ho gaya.", "This coupon has expired.");
     }
     const r = await q.one(

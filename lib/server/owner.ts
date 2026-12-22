@@ -11,11 +11,19 @@ export async function campaignForOwner(cid: string) {
   return { c, shop };
 }
 
+/** A campaign's status as the owner should see it: live or paused past its end date is ended. */
+export const EFFECTIVE_STATUS = "(case when status in ('live','paused') and ends_at <= now() then 'ended' else status end)";
+
 /** Everything the owner home needs, in one transaction. */
 export async function shopHome(shopId: string) {
   return withShop(shopId, async (q) => {
     const shop = await q.one("select id, slug, name, name_local, address, city, palette, initial, keeper, is_demo, language from shops where id = $1", [shopId]);
-    const campaigns = await q.query("select id, name, title_hi, title_en, status, game, starts_at, ends_at, version from campaigns where shop_id = $1 order by (status='live') desc, starts_at desc", [shopId]);
+    // a game past its end date reads as ended at once, whether or not the nightly job has marked it yet
+    const campaigns = await q.query(
+      `select id, name, title_hi, title_en, ${EFFECTIVE_STATUS} status, game, starts_at, ends_at, version from campaigns
+       where shop_id = $1 order by (status = 'live' and ends_at > now()) desc, starts_at desc`,
+      [shopId],
+    );
     const today = await q.one(
       `select count(*) filter (where kind='scan')::int scans, count(*) filter (where kind='play')::int plays, count(*) filter (where kind='win')::int wins,
               (count(*) filter (where kind='redeem') - count(*) filter (where kind='undo'))::int redeemed
@@ -33,7 +41,7 @@ export async function shopHome(shopId: string) {
     const progress = await q.one(
       `select (select count(*)::int from plays where shop_id = $1) plays,
               (select count(*)::int from redemptions where shop_id = $1 and undone_at is null) stamps,
-              (select count(*)::int from campaigns where shop_id = $1 and status = 'live') live,
+              (select count(*)::int from campaigns where shop_id = $1 and status = 'live' and ends_at > now()) live,
               (select count(*)::int from prizes where shop_id = $1 and version > 1)
                 + (select count(*)::int from campaigns where shop_id = $1 and version > 1 and status <> 'ended') tuned`,
       [shopId],

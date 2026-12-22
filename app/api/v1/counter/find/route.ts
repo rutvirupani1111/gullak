@@ -1,12 +1,15 @@
-import { route, ok, fail } from "@/lib/http";
+import { z } from "zod";
+import { route, body, ok, fail } from "@/lib/http";
 import { withShop } from "@/lib/db";
 import { requireStaff } from "@/lib/session";
 import { phoneHash } from "@/lib/crypto";
 
 // A lost phone: staff find this shop's live coupons by the customer's number and check the person face to face.
-export const GET = route(async (req) => {
+// The number travels in the request body, never the address, so it is not written to any request log.
+const S = z.object({ phone: z.string().max(20) });
+export const POST = route(async (req) => {
   const st = await requireStaff();
-  const raw = (new URL(req.url).searchParams.get("phone") ?? "").replace(/\D/g, "").slice(-10);
+  const raw = (await body(req, S)).phone.replace(/\D/g, "").slice(-10);
   if (!/^[6-9][0-9]{9}$/.test(raw)) return fail(400, "bad_phone", "10 ank ka mobile number daalo.", "Enter a 10 digit mobile number.");
   const rows = await withShop(st.shop_id, (q) =>
     q.query(

@@ -9,9 +9,10 @@ const S = z.object({ login: z.string().trim().min(3).max(80), code: z.string().t
 export const POST = route(async (req) => {
   const b = await body(req, S);
   if ((await takeToken("recover:" + ipKey(await clientIp()), 5, 5 / 3600)) < 0) return fail(429, "rate_limited", "Thodi der baad try karo.", "Try again later.");
+  const isEmail = b.login.includes("@");
   const phone = b.login.replace(/[^0-9]/g, "").slice(-10);
   const id = await admin(async (q) => {
-    const o = await q.one("select id from owners where email = $1 or (phone = $2 and $2 <> '')", [b.login.toLowerCase(), phone]);
+    const o = isEmail ? await q.one("select id from owners where email = $1", [b.login.toLowerCase()]) : await q.one("select id from owners where phone = $1 and $1 <> ''", [phone]);
     if (!o) return null;
     const codes = await q.query("select id, code_hash from owner_recovery_codes where owner_id = $1 and used_at is null", [o.id]);
     const hit = codes.find((c) => scryptVerify(b.code.toUpperCase().replace(/[^A-Z0-9]/g, ""), c.code_hash));

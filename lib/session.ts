@@ -9,6 +9,7 @@ const P = secure ? "__Host-" : "";
 export const C_OWNER = P + "gk_o";
 export const C_STAFF = P + "gk_s";
 export const C_DEVICE = P + "gk_d";
+export const C_COUNTER = P + "gk_k";
 
 const opts = (maxAge: number) => ({ httpOnly: true, secure, sameSite: "lax" as const, path: "/", maxAge });
 
@@ -121,6 +122,15 @@ export async function staff(): Promise<{ id: string; name: string; shop_id: stri
   );
   return r ?? null;
 }
+/** A phone that has signed in at this shop's counter before. It keeps working while strangers' guesses are held back. */
+const counterMark = (shopId: string) => appHmac("counter:" + shopId).toString("base64url").slice(0, 22);
+export async function knownCounter(shopId: string) {
+  return (await cookies()).get(C_COUNTER)?.value === counterMark(shopId);
+}
+export async function markCounter(shopId: string) {
+  (await cookies()).set(C_COUNTER, counterMark(shopId), opts(400 * 86400));
+}
+
 export async function requireStaff() {
   const s = await staff();
   if (!s) throw new HttpError(401, "signin", "PIN dobara daalo.", "Enter the PIN again.");

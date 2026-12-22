@@ -6,6 +6,10 @@ export function localParts(d = new Date()) {
   const l = new Date(d.getTime() + OFFSET);
   return { y: l.getUTCFullYear(), m: l.getUTCMonth(), d: l.getUTCDate(), dow: l.getUTCDay(), minute: l.getUTCHours() * 60 + l.getUTCMinutes(), hour: l.getUTCHours() };
 }
+/** The instant the shop's local clock reads 00:00 on this local date. Month is 0-based; the day may run past the month. */
+export function localDayStart(y: number, m: number, d: number) {
+  return new Date(Date.UTC(y, m, d) - OFFSET);
+}
 export function localDay(d = new Date()) {
   const p = localParts(d);
   return `${p.y}-${String(p.m + 1).padStart(2, "0")}-${String(p.d).padStart(2, "0")}`;
@@ -51,4 +55,10 @@ export function minuteLabel(m: number) {
 export function timeLabel(iso: string | Date) {
   const p = localParts(new Date(iso));
   return minuteLabel(p.minute);
+}
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** "8:19 pm" for a moment earlier today, "22 Dec, 8:19 pm" for any other day. */
+export function whenLabel(iso: string | Date, now = new Date()) {
+  const p = localParts(new Date(iso));
+  return localDay(new Date(iso)) === localDay(now) ? minuteLabel(p.minute) : `${p.d} ${MON[p.m]}, ${minuteLabel(p.minute)}`;
 }

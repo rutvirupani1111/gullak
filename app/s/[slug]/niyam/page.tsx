@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { admin, withShop } from "@/lib/db";
-import { availablePrizes, currentCampaign, layoutOf } from "@/lib/server/game";
+import { availablePrizes, currentCampaign, isFloor, isRunning, layoutOf } from "@/lib/server/game";
 import { minuteLabel } from "@/lib/time";
 import { rupees } from "@/lib/art";
 
@@ -10,10 +10,11 @@ export default async function Rules({ params }: { params: Promise<{ slug: string
   const shop = await admin((q) => q.one("select * from shops where slug = $1", [slug]));
   if (!shop) notFound();
   const d = await withShop(shop.id, async (q) => {
+    // only a game that is live and inside its dates has rules and odds to print; a jar set to 0% is not one of its prizes
     const c = await currentCampaign(q, shop.id);
-    if (!c) return null;
-    const prizes = await availablePrizes(q, c);
-    return { c, prizes, layout: layoutOf(prizes) };
+    if (!isRunning(c)) return null;
+    const all = await availablePrizes(q, c!);
+    return { c: c!, prizes: all.filter((p) => p.weight > 0 || isFloor(p)), layout: layoutOf(all) };
   });
   const fmt = (s: string) => new Date(s).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
   return (
@@ -30,11 +31,11 @@ export default async function Rules({ params }: { params: Promise<{ slug: string
               <li>Taareekh / Dates: {fmt(d.c.starts_at)} se {fmt(d.c.ends_at)} tak</li>
               <li>Samay / Hours: {d.c.open_minute === 0 && d.c.close_minute >= 1440 ? "poore din, raat 12 se raat 12 tak / all day" : `${minuteLabel(d.c.open_minute)} se ${d.c.close_minute < d.c.open_minute ? "agle din " : ""}${minuteLabel(d.c.close_minute % 1440)} tak${d.c.close_minute < d.c.open_minute ? " / overnight" : ""}`} (Asia/Kolkata)</li>
               <li><b>Khelne ke liye kuch kharidna zaroori nahi.</b> No purchase is necessary to play.</li>
-              <li>Ek phone, ek khel har {d.c.play_period === "day" ? "din" : d.c.play_period === "week" ? "hafte" : "campaign"} / One play per device per {d.c.play_period}. After you share your number, also one play per number.</li>
+              <li>Ek phone, ek khel har {d.c.play_period === "day" ? "din" : d.c.play_period === "week" ? "hafte" : "campaign"} / One play per phone per {d.c.play_period === "campaign" ? "game" : d.c.play_period}.</li>
               {d.c.live_qr_required && <li>Counter ke phone ka QR scan karna zaroori hai / The live QR on the counter phone is required.</li>}
               {d.c.geofence_m ? <li>Sirf dukaan ke {d.c.geofence_m} m ke andar khel sakte hain. Khelo dabane par phone jagah poochhta hai; jagah sirf jaanch ke liye hai, save nahi hoti. / Play works only within {d.c.geofence_m} m of the shop. Your location is checked once and never stored.</li> : null}
               <li>Nateeja server tay karta hai aur dukaan ki chaabi se seal karta hai. The server draws every result and signs it with the shop key.</li>
-              <li>Rozana inaam budget / Daily give-away budget: {rupees(d.c.daily_budget_paise)}</li>
+              <li>Rozana inaam budget / Daily give-away budget: {d.c.daily_budget_paise > 0 ? `${rupees(d.c.daily_budget_paise)}. Budget poora hone par us din sirf hamesha milne wala inaam milta hai. / Once it is used up, only the prize that never runs out is given that day.` : "koi hadd nahi / no limit"}</li>
             </ul>
             <h3 className="f-serif">Inaam aur asli odds / Prizes and live odds</h3>
             {/* one stacked row per prize: reads the same on a 360 px phone as on a desktop, no columns to run together */}

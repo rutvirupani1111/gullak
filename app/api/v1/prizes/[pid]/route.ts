@@ -10,7 +10,11 @@ export const PATCH = route<{ params: Promise<{ pid: string }> }>(async (req, { p
   const row = await admin((q) => q.one("select shop_id, kind, total_stock, remaining from prizes where id = $1", [pid]));
   if (!row) return fail(404, "not_found", "Nahi mila.", "Not found.");
   const shop = await ownerShop(row.shop_id);
-  if (b.active === false && (row.kind === "consolation" || row.kind === "none")) return fail(409, "required", "Yeh inaam hamesha rehta hai.", "This tier is always required.");
+  const floor = row.kind === "consolation" || row.kind === "none";
+  if (b.active === false && floor) return fail(409, "required", "Yeh inaam hamesha rehta hai.", "This tier is always required.");
+  // every draw falls back to the floor prize, so it can never run out: no stock and no daily limit
+  if (floor && (b.remaining !== undefined || b.total_stock !== undefined || (b.daily_cap !== undefined && b.daily_cap !== null)))
+    return fail(409, "floor_unlimited", "Yeh inaam kabhi khatam nahi hota, isliye iska stock ya roz ki hadd nahi lagti.", "This prize never runs out, so it has no stock or daily limit.");
   // the jar can never hold more than it was filled with: remaining stays at or under total stock
   const total = b.total_stock !== undefined ? b.total_stock : row.total_stock;
   const left = b.remaining !== undefined ? b.remaining : row.remaining;

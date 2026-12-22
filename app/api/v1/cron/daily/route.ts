@@ -1,38 +1,56 @@
 import { route, ok, fail } from "@/lib/http";
 import { admin } from "@/lib/db";
-import { buildDemo } from "@/lib/server/shop";
+import { buildDemoIn, purgeShops, purgeShopsIn } from "@/lib/server/shop";
 
 export const maxDuration = 60;
 export const GET = route(async (req) => {
-  if (req.headers.get("authorization") !== `Bearer ${process.env.CRON_SECRET}`) return fail(401, "no", "Nahi.", "Unauthorized.");
-  const out: Record<string, number> = {};
+  const secret = process.env.CRON_SECRET;
+  if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) return fail(401, "no", "Nahi.", "Unauthorized.");
+  const out: Record<string, number | string> = {};
+  // Every step runs on its own, so one failure can never block the steps after it (the demo rebuild above all).
+  const step = async (name: string, fn: () => Promise<number>) => {
+    try {
+      out[name] = await fn();
+    } catch (e) {
+      console.error("cron step failed:", name, e);
+      out[name] = "failed";
+    }
+  };
   // Each purge runs in chunks of 2,000 rows, one short transaction each, so a busy day never holds a long lock.
-  const chunked = async (name: string, sql: string) => {
+  const chunked = (sql: string) => async () => {
     let total = 0;
     for (let i = 0; i < 50; i++) {
       const n = (await admin((q) => q.query(sql))).length;
       total += n;
       if (n < 2000) break;
     }
-    out[name] = total;
+    return total;
   };
-  await chunked("sandboxes", "delete from shops where id in (select id from shops where is_demo and sandbox_expires_at < now() limit 2000 for update skip locked) returning id");
-  await chunked("rate_buckets", "delete from rate_buckets where key in (select key from rate_buckets where updated_at < now() - interval '1 day' limit 2000 for update skip locked) returning key");
-  await chunked("pow_nonces", "delete from pow_nonces where nonce in (select nonce from pow_nonces where used_at < now() - interval '1 day' limit 2000 for update skip locked) returning nonce");
-  await chunked("transfers", "delete from device_transfers where token_hash in (select token_hash from device_transfers where expires_at < now() limit 2000 for update skip locked) returning token_hash");
-  await chunked("abuse", "delete from abuse_log where id in (select id from abuse_log where created_at < now() - interval '90 days' limit 2000 for update skip locked) returning id");
-  await admin(async (q) => {
-    for (const m of [0, 1, 2]) {
-      const r = await q.one<{ a: string; b: string; n: string }>("select to_char(date_trunc('month', now()) + make_interval(months => $1), 'YYYY-MM-DD') a, to_char(date_trunc('month', now()) + make_interval(months => $1 + 1), 'YYYY-MM-DD') b, to_char(date_trunc('month', now()) + make_interval(months => $1), 'YYYY_MM') n", [m]);
-      await q.query(`create table if not exists events_${r!.n} partition of events for values from ('${r!.a}') to ('${r!.b}')`);
+  await step("sandboxes", async () => {
+    let total = 0;
+    for (let i = 0; i < 20; i++) {
+      const ids = (await admin((q) => q.query<{ id: string }>("select id from shops where is_demo and sandbox_expires_at < now() limit 100"))).map((r) => r.id);
+      if (!ids.length) break;
+      total += await purgeShops(ids);
     }
-    const ended = await q.query("update campaigns set status = 'ended' where status in ('live','paused') and ends_at < now() returning id");
-    out.ended = ended.length;
+    return total;
   });
-  // The public demo shop on the landing page is rebuilt fresh each day.
-  const demo = await admin((q) => q.one("select id from shops where slug = 'sharma-ji-ki-tapri'"));
-  if (demo) await admin((q) => q.query("delete from shops where id = $1", [demo.id]));
-  await buildDemo("sharma-ji-ki-tapri", false);
-  out.demo = 1;
-  return ok(out);
+  await step("rate_buckets", chunked("delete from rate_buckets where key in (select key from rate_buckets where updated_at < now() - interval '1 day' limit 2000 for update skip locked) returning key"));
+  await step("pow_nonces", chunked("delete from pow_nonces where nonce in (select nonce from pow_nonces where used_at < now() - interval '1 day' limit 2000 for update skip locked) returning nonce"));
+  await step("transfers", chunked("delete from device_transfers where token_hash in (select token_hash from device_transfers where expires_at < now() limit 2000 for update skip locked) returning token_hash"));
+  await step("abuse", chunked("delete from abuse_log where id in (select id from abuse_log where created_at < now() - interval '90 days' limit 2000 for update skip locked) returning id"));
+  // Monthly event partitions are made by the owner role in migrations; anything outside them lands in events_default.
+  await step("ended", async () => (await admin((q) => q.query("update campaigns set status = 'ended' where status in ('live','paused') and ends_at < now() returning id"))).length);
+  // The public demo shop on the landing page is rebuilt fresh each day, in one transaction: if the new one
+  // cannot be built, yesterday's stays.
+  await step("demo", () =>
+    admin(async (q) => {
+      const demo = await q.one<{ id: string }>("select id from shops where slug = 'sharma-ji-ki-tapri'");
+      if (demo) await purgeShopsIn(q, [demo.id]);
+      await buildDemoIn(q, "sharma-ji-ki-tapri", false);
+      return 1;
+    }),
+  );
+  const failed = Object.entries(out).filter(([, v]) => v === "failed").map(([k]) => k);
+  return ok({ ...out, failed }, failed.length ? 500 : 200);
 });

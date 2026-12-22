@@ -20,7 +20,16 @@ export function route<C = unknown>(fn: (req: Request, ctx: C) => Promise<Respons
         const origin = req.headers.get("origin");
         const site = process.env.NEXT_PUBLIC_SITE_URL;
         const host = req.headers.get("host");
-        if (origin && site && origin !== site && new URL(origin).host !== host) {
+        // "null" (a sandboxed frame or a privacy redirect) or any other address that is not this site is refused
+        let from: string | null = null;
+        if (origin) {
+          try {
+            from = new URL(origin).host;
+          } catch {
+            from = "null";
+          }
+        }
+        if (origin && site && origin !== site && from !== host) {
           return fail(403, "bad_origin", "Yeh request is site se nahi aayi.", "This request did not come from this site.");
         }
       }

@@ -3,6 +3,7 @@ import { route, body, ok, fail } from "@/lib/http";
 import { withShop } from "@/lib/db";
 import { ownerShop } from "@/lib/session";
 import { createStarterCampaign } from "@/lib/server/shop";
+import { EFFECTIVE_STATUS } from "@/lib/server/owner";
 import { TEMPLATES } from "@/lib/templates";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -10,7 +11,7 @@ type Ctx = { params: Promise<{ id: string }> };
 export const GET = route<Ctx>(async (_req, { params }) => {
   const shop = await ownerShop((await params).id);
   return ok({
-    campaigns: await withShop(shop.id, (q) => q.query("select id, name, title_hi, title_en, status, game, starts_at, ends_at, version from campaigns where shop_id = $1 order by created_at desc", [shop.id])),
+    campaigns: await withShop(shop.id, (q) => q.query(`select id, name, title_hi, title_en, ${EFFECTIVE_STATUS} status, game, starts_at, ends_at, version from campaigns where shop_id = $1 order by created_at desc`, [shop.id])),
   });
 });
 

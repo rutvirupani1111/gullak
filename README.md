@@ -20,7 +20,7 @@ Live: https://gullak-dukaan.vercel.app · Try it without signing up: https://gul
 - Lite mode switches on by itself on slow phones. With reduced motion turned on, the result appears without any animation.
 
 **For the staff (`/counter`)**
-- PIN login for each staff member. Wrong PINs slow down only the phone or network that typed them, so a stranger cannot lock the shop out.
+- PIN login for each staff member. Wrong PINs slow down only the phone or network that typed them, so a stranger cannot lock the shop out. Guesses from phones that never signed in at a shop also share one hourly limit for that shop, and a counter phone that signed in before is never held back by it.
 - Look up a coupon by its 7-character code (with a check character) or by scanning its QR with the camera. The screen shows the seal, the prize, the minimum bill and how many times this customer has visited.
 - Hold-to-stamp redeem with a 10-second undo. Scanning a coupon that was already used shows who stamped it and when.
 - Live QR (`/counter/live`): a code that changes every minute. Owners can require it so a photo of the poster does not work at home.
@@ -66,7 +66,7 @@ Everything runs on free tiers: Vercel Hobby, Neon Free and GitHub. No card is ne
    - `APP_SECRET`, `APP_DATA_KEY`, `SIGNING_KEK`, `CRON_SECRET`: four different random strings. To make one, run `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`
    - `NEXT_PUBLIC_SITE_URL`: the site's public address, for example `https://your-app.vercel.app`
 3. **Schema.** Install the packages with `pnpm install`, then run `pnpm migrate`. Each file in `migrations/` is applied once, in order, and recorded in `schema_migrations`.
-4. **Deploy.** Import the repo into Vercel (Hobby plan), add the same environment variables, and deploy. The cron in `vercel.json` runs once a day. It clears expired demo sandboxes and old rate-limit rows, ends finished campaigns, adds the next months' event partitions and rebuilds the public demo shop.
+4. **Deploy.** Import the repo into Vercel (Hobby plan), add the same environment variables, and deploy. The cron in `vercel.json` runs once a day. It clears expired demo sandboxes with their events, old rate-limit rows and expired transfer codes, ends finished campaigns and rebuilds the public demo shop. Each step runs on its own, so one failure never blocks the rest. Monthly event partitions are created by migrations, which run as the owner role; any event outside them lands in a default partition.
 5. **Local development (optional).** Run `pnpm dev`, then open http://localhost:3720.
 
 ## Where things live
