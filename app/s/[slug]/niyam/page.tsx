@@ -37,19 +37,20 @@ export default async function Rules({ params }: { params: Promise<{ slug: string
               <li>Rozana inaam budget / Daily give-away budget: {rupees(d.c.daily_budget_paise)}</li>
             </ul>
             <h3 className="f-serif">Inaam aur asli odds / Prizes and live odds</h3>
-            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 15 }}>
-              <thead><tr style={{ textAlign: "left", borderBottom: "2px solid var(--ink)" }}><th>Inaam</th><th>Odds</th><th>Bache / Total</th><th>Rozana max</th></tr></thead>
-              <tbody>
-                {d.prizes.map((p) => (
-                  <tr key={p.id} style={{ borderBottom: "1px dashed var(--ink)" }}>
-                    <td style={{ padding: "6px 4px" }}>{p.label_hi} / {p.label_en}{p.min_bill_paise ? ` (min bill ${rupees(p.min_bill_paise)})` : ""}</td>
-                    <td className="f-mono">{d.layout.find((l) => l.prizeId === p.id)?.pct ?? 0}%</td>
-                    <td className="f-mono">{p.remaining === null ? "no limit" : `${p.remaining} / ${p.total_stock}`}</td>
-                    <td className="f-mono">{p.daily_cap ?? "-"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            {/* one stacked row per prize: reads the same on a 360 px phone as on a desktop, no columns to run together */}
+            <ul style={{ listStyle: "none", padding: 0, margin: 0, borderTop: "2px solid var(--ink)", fontSize: 15 }}>
+              {d.prizes.map((p) => (
+                <li key={p.id} style={{ padding: "8px 2px", borderBottom: "1px dashed var(--ink)" }}>
+                  <b style={{ display: "block", overflowWrap: "anywhere" }}>{p.label_hi} / {p.label_en}</b>
+                  <span>
+                    Odds <b className="f-mono">{d.layout.find((l) => l.prizeId === p.id)?.pct ?? 0}%</b>
+                    {" · "}{p.remaining === null ? "no stock limit" : `${p.remaining} of ${p.total_stock} left`}
+                    {p.daily_cap ? ` · max ${p.daily_cap} a day` : ""}
+                    {p.min_bill_paise ? ` · min bill ${rupees(p.min_bill_paise)}` : ""}
+                  </span>
+                </li>
+              ))}
+            </ul>
             <p>Jab koi inaam khatam ho jaata hai, baaki inaamon ke odds unke wazan ke hisaab se barabar badh jaate hain. When a prize runs out, the remaining odds are recomputed in proportion to the other prizes' weights.</p>
             <p>Coupon {d.prizes[0]?.expiry_days ?? 7} din mein khatam hota hai, ek baar counter par thappa lagta hai. Coupons expire after the stated days and are stamped once at the counter.</p>
           </>

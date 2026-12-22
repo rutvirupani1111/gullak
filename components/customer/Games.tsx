@@ -135,8 +135,12 @@ export function Chakri({ prizes, layout: initial, play, onLanded, lang, calm, li
         <svg viewBox="0 0 300 300" width="100%" height="100%" role="img" aria-label="Chakri">
           <circle cx="152" cy="152" r="146" fill="#D7261E" opacity=".35" />
           <g ref={wheel} style={{ transformOrigin: "150px 150px", transformBox: "view-box" } as React.CSSProperties}>
+            {/* at rest the winning slice keeps its own colour, so it still matches the odds list; the others dim around it */}
             {segs.map((s, i) => (
-              <path key={s.prizeId} d={arc(150, 150, 140, s.start, s.end)} fill={win === s.prizeId ? "#FFE6A0" : COLS[i % COLS.length]} stroke="#1C1210" strokeWidth="2.5" />
+              <path key={s.prizeId} d={arc(150, 150, 140, s.start, s.end)} fill={COLS[i % COLS.length]} stroke="#1C1210" strokeWidth="2.5" opacity={win && win !== s.prizeId ? 0.35 : 1} style={{ transition: "opacity .3s" }} />
+            ))}
+            {win && segs.filter((s) => s.prizeId === win).map((s) => (
+              <path key={"w" + s.prizeId} d={arc(150, 150, 140, s.start, s.end)} fill="none" stroke="#1C1210" strokeWidth="6" strokeLinejoin="round" />
             ))}
             {segs.map((s, i) => {
               const mid = (s.start + s.end) / 2;
@@ -158,7 +162,7 @@ export function Chakri({ prizes, layout: initial, play, onLanded, lang, calm, li
       </div>
       {!win && (
         <button className="plate red gk-spin" style={{ fontSize: 22, minWidth: 200 }} onClick={spin} disabled={busy}>
-          <span className="f-display">{busy ? (lang === "hi" ? "Ghoom rahi hai" : "Spinning") : lang === "hi" ? "Chakri ghumao" : "Spin the chakri"}</span>
+          <span className="f-display">{busy ? (lang === "hi" ? "Ghoom rahi hai" : "Spinning") : lang === "hi" ? "Chakri ghumao" : "Spin the wheel"}</span>
         </button>
       )}
       {/* the printed odds slip under the wheel: every segment is its real chance, nothing hidden */}
@@ -166,8 +170,8 @@ export function Chakri({ prizes, layout: initial, play, onLanded, lang, calm, li
         {segs.map((s, i) => (
           <li key={s.prizeId} style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: win === s.prizeId ? 800 : 500, background: win === s.prizeId ? "#FFE6A0" : undefined, transition: "background .3s" }} id={win === s.prizeId ? "gk-win-label" : undefined}>
             <span style={{ width: 14, height: 14, background: COLS[i % COLS.length], border: "2px solid var(--ink)", flex: "none" }} />
-            <span style={{ flex: 1 }}>{name(s.prizeId)}</span>
-            <span className="f-mono">{s.pct}%</span>
+            <span style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}><Amt text={name(s.prizeId)} /></span>
+            <span className="f-mono" style={{ flex: "none" }}>{s.pct}%</span>
           </li>
         ))}
       </ul>

@@ -1,5 +1,6 @@
 import { cache } from "react";
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { admin } from "@/lib/db";
 import { sha256 } from "@/lib/crypto";
 import Lifafa from "@/components/customer/Lifafa";
@@ -44,6 +45,8 @@ export async function generateMetadata({ params }: { params: Promise<{ token: st
 export default async function Page({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const g = await slip(token);
-  const state = !g ? "missing" : g.used || new Date(g.expires_at) < new Date() ? "used" : "fresh";
-  return <Lifafa token={token} state={state} shop={g ? JSON.parse(JSON.stringify(g)) : null} />;
+  // a slip that no longer exists (or a shop that was deleted) is a real 404, with its own plain message
+  if (!g) notFound();
+  const state = g.used || new Date(g.expires_at) < new Date() ? "used" : "fresh";
+  return <Lifafa token={token} state={state} shop={JSON.parse(JSON.stringify(g))} />;
 }

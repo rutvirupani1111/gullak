@@ -1,11 +1,12 @@
 @import "tailwindcss";
 
 :root {
-  --press-red: #D7261E;
+  /* button and text red and green are dark enough for 4.5:1 with cream text; the art keeps its brighter inks */
+  --press-red: #B71F18;
   --haldi: #F4B400;
   --kesar: #FF7A1A;
   --rani: #E2207B;
-  --paan: #13804F;
+  --paan: #0F6B42;
   --mor: #0E8A86;
   --clay: #B9502B;
   --clay-deep: #6E2C17;
@@ -93,6 +94,9 @@ body {
 .wrap { width: min(1100px, 100%); margin: 0 auto; padding: 0 16px; box-sizing: border-box; }
 .demo-ribbon { background: repeating-linear-gradient(-45deg, var(--haldi) 0 14px, var(--ink) 14px 28px); padding: 3px 0; }
 .demo-ribbon > div { background: var(--haldi); color: var(--ink); text-align: center; font-weight: 800; font-size: .85rem; padding: 4px 8px; }
+/* long shop names: never more than two lines, broken anywhere rather than pushed off the screen */
+.clamp2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.wrap-any { overflow-wrap: anywhere; min-width: 0; }
 
 @keyframes shake3 { 0%, 100% { transform: translateX(0) } 20%, 60% { transform: translateX(-8px) } 40%, 80% { transform: translateX(8px) } }
 @keyframes jarShake { 0%, 100% { transform: rotate(0) } 25%, 75% { transform: rotate(-3deg) } 50% { transform: rotate(3deg) } }
@@ -130,6 +134,13 @@ body {
 .owner-nav a { flex: none; display: flex; align-items: center; min-height: 44px; padding: 0 10px; white-space: nowrap; font-weight: 700; font-size: 14px; text-decoration: none; color: var(--newsprint); }
 .owner-nav a[aria-current=page] { background: var(--haldi); color: var(--ink); }
 .owner-nav a.out { color: var(--haldi); }
+/* on a phone every menu item stays in view: the links wrap onto a second row instead of scrolling out of sight,
+   and the two-row menu scrolls away with the page instead of covering it */
+@media (max-width: 720px) {
+  .owner-bar { position: static; }
+  .owner-nav { flex-wrap: wrap; overflow: visible; mask-image: none; -webkit-mask-image: none; }
+  .owner-nav a { padding: 0 9px; }
+}
 /* sticky menu: a jump link or a focused control never lands under it */
 html { scroll-padding-top: 60px; }
 

@@ -1,8 +1,8 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Amt, Bulbs, GullakArt, Keeper, Label, type KeeperT } from "@/components/art";
+import { Amt, Bulbs, GullakArt, Keeper, type KeeperT } from "@/components/art";
 import { sha256, utf8, leadingZeroBits, b64ToBytes } from "@/lib/sha256";
-import { pal, textOn, moharSvg } from "@/lib/art";
+import { pal, moharSvg } from "@/lib/art";
 import { idbPut, idbReplace } from "@/lib/idb";
 import { useOfflineShell } from "./Offline";
 import { minuteLabel } from "@/lib/time";
@@ -20,17 +20,18 @@ type Lang = "hi" | "hinglish" | "en";
 const LANGS: [Lang, string][] = [["hi", "हिं"], ["hinglish", "Hinglish"], ["en", "EN"]];
 
 const T = {
-  open: { hi: "डिब्बा खोलो", hinglish: "Dibba kholo", en: "Open the box" },
   noDl: { hi: "कोई डाउनलोड नहीं। कोई नंबर नहीं।", hinglish: "Koi download nahi. Koi number nahi.", en: "No download. No number needed." },
   prizes: { hi: "आज के इनाम", hinglish: "Aaj ke inaam", en: "Today's prizes" },
   play: { hi: "खेलो", hinglish: "Khelo", en: "Play" },
   getting: { hi: "तैयारी...", hinglish: "Taiyaari...", en: "Getting ready..." },
-  sealed: { hi: "नतीजा सर्वर पहले ही तय और सील कर चुका है।", hinglish: "Nateeja server pehle hi tay aur seal kar chuka hai.", en: "The server has already decided and sealed the result." },
+  howto: { hi: "खेलो दबाओ। जीतो तो बिल देते समय कूपन काउंटर पर दिखाओ।", hinglish: "Khelo dabao. Jeeto to bill dete waqt coupon counter par dikhao.", en: "Press Play. If you win, show the coupon at the counter when you pay." },
   played: { hi: "आज खेल लिया। कल फिर आना।", hinglish: "Aaj khel liya. Kal phir aana.", en: "You have played today. Come back tomorrow." },
   net: { hi: "नेटवर्क नहीं मिला। दोबारा कोशिश हो रही है।", hinglish: "Network nahi mila. Dobara try kar rahe hain.", en: "No network. Trying again." },
   lose: { hi: "इस बार नहीं। कल फिर आना।", hinglish: "Is baar nahi. Kal phir aana.", en: "Not this time. Come back tomorrow." },
-  still: { hi: "फिर भी: ", hinglish: "Phir bhi: ", en: "Still yours: " },
-  won: { hi: "सिक्का गुल्लक में चला गया। काउंटर पर दिखाओ।", hinglish: "Sikka gullak mein chala gaya. Counter par dikhao.", en: "The coin went into your gullak. Show it at the counter." },
+  winTitle: { hi: "आप जीते!", hinglish: "Aap jeete!", en: "You won!" },
+  smallTitle: { hi: "छोटा इनाम आपका", hinglish: "Chhota inaam aapka", en: "A small prize for you" },
+  won: { hi: "कूपन आपकी गुल्लक में है। बिल देते समय काउंटर पर दिखाओ।", hinglish: "Coupon aapki gullak mein hai. Bill dete waqt counter par dikhao.", en: "The coupon is in your gullak. Show it at the counter when you pay." },
+  demo: { hi: "डेमो दुकान: यह असली दुकान नहीं है", hinglish: "Demo dukaan: yeh asli dukaan nahi hai", en: "Demo shop: not a real shop" },
   wallet: { hi: "गुल्लक खोलो", hinglish: "Gullak kholo", en: "Open my gullak" },
   rules: { hi: "नियम और असली odds", hinglish: "Niyam aur asli odds", en: "Rules and real odds" },
   left: { hi: "बचे", hinglish: "bache", en: "left" },
@@ -45,13 +46,9 @@ const T = {
   giftNote: { hi: "दोस्त को एक खेल मिलेगा, पर सिर्फ़ इसी दुकान पर।", hinglish: "Dost ko ek khel milega, par sirf isi dukaan par.", en: "Your friend gets one game, only at this shop." },
   bulbsOff: { hi: "दुकान अभी बंद है", hinglish: "Dukaan abhi band hai", en: "The shop is shut for now" },
   show: { hi: "काउंटर पर दिखाओ", hinglish: "Counter par dikhao", en: "Show at the counter" },
-  step1: { hi: "बिल देते समय यह कूपन काउंटर पर दिखाओ।", hinglish: "Bill dete waqt yeh coupon counter par dikhao.", en: "Show this coupon at the counter when you pay." },
-  step2: { hi: "स्टाफ ठप्पा लगाएगा, इनाम आपका।", hinglish: "Staff thappa lagayega, inaam aapka.", en: "Staff stamp it, and the prize is yours." },
   geoAsk: { hi: "यह खेल सिर्फ़ दुकान पर चलता है। खेलो दबाने पर फ़ोन जगह पूछेगा, वह कहीं सेव नहीं होती।", hinglish: "Yeh khel sirf dukaan par chalta hai. Khelo dabane par phone jagah poochhega. Jagah kahin save nahi hoti.", en: "This game only works at the shop. Your phone will ask for your location when you press Play. It is never stored." },
   geoNo: { hi: "जगह नहीं मिली। फ़ोन में location चालू करके दुकान पर दोबारा खेलो दबाओ।", hinglish: "Jagah nahi mili. Phone mein location on karke dukaan par dobara Khelo dabao.", en: "Could not get your location. Turn location on and press Play again at the shop." },
   geoWait: { hi: "जगह देख रहे हैं...", hinglish: "Jagah dekh rahe hain...", en: "Checking where you are..." },
-  howto: { hi: "1. डिब्बा खोलो  2. खेलो  3. जीता कूपन काउंटर पर दिखाओ", hinglish: "1. Dibba kholo  2. Khelo  3. Jeeta coupon counter par dikhao", en: "1. Open the box  2. Play  3. Show the coupon you win at the counter" },
-  inside: { hi: "इनाम अंदर है", hinglish: "Inaam andar hai", en: "Prizes inside" },
   langPick: { hi: "भाषा", hinglish: "Bhasha", en: "Language" },
 };
 
@@ -79,7 +76,6 @@ async function verifySig(pubB64: string, payload: Record<string, unknown>, sigB6
 
 export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?: string; cb?: string; src?: string; khula?: string } }) {
   const [lang, setLang] = useState<Lang>(shop.language === "en" ? "en" : "hinglish");
-  const [box, setBox] = useState<"closed" | "opening" | "open">(query.khula ? "open" : "closed");
   const [giftMsg, setGiftMsg] = useState<string | null>(null);
   const [ready, setReady] = useState<Ready | null>(null);
   const [netErr, setNetErr] = useState(false);
@@ -97,14 +93,10 @@ export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?
   const [err, setErr] = useState<string | null>(null);
   const [calm, setCalm] = useState(false);
   const [dusk, setDusk] = useState(false);
-  const [repeat, setRepeat] = useState(false);
   // lite mode: a slow phone keeps every result and every word, and drops the particles and half the bulbs
   const [lite, setLite] = useState(false);
-  const opened = useRef(!!query.khula);
-  const shutRef = useRef(false);
-  const [shut, setShut] = useState<string | null>(null);
-  const btn = useRef<HTMLButtonElement>(null);
-  const dialogRef = useRef<HTMLDivElement>(null);
+  // the docked gullak steps aside once the result card is up, so it never covers the card's words or buttons
+  const [dockOff, setDockOff] = useState(false);
   const gameRef = useRef<HTMLDivElement>(null);
   const scanSrc = query.lqt ? "live" : query.cb ? "comeback" : query.src === "poster" ? "poster" : "direct";
   const gullakRef = useRef<HTMLButtonElement>(null);
@@ -122,7 +114,6 @@ export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?
     try {
       const l = localStorage.getItem("gk.lang");
       if (l === "en" || l === "hi" || l === "hinglish") setLang(l);
-      setRepeat(!!localStorage.getItem("gk.seen." + shop.slug));
       if (localStorage.getItem("gk.lite") === "1") setLite(true);
       const mirror = JSON.parse(localStorage.getItem("gk.coupons") || "[]");
       setCount(mirror.filter((c: { status: string }) => c.status === "issued").length);
@@ -151,12 +142,6 @@ export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?
       const d: Ready = await r.json();
       setNetErr(false);
       setReady(d);
-      if (!d.eligible && (d.reason === "closed_hours" || d.reason === "ended" || d.reason === "paused") && !shutRef.current) {
-        shutRef.current = true;
-        setShut(d.reason);
-        setBox((b) => (b === "open" ? "open" : "closed"));
-      }
-      if (d.visitN >= 2) try { localStorage.setItem("gk.seen." + shop.slug, "1"); } catch {}
       if (d.challenge) {
         powSig.current = { stop: false };
         solvePow(d.challenge.nonce, d.challenge.bits, powSig.current).then((x) => x && setPow(x));
@@ -168,66 +153,10 @@ export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?
     }
   }, [shop.slug, query.lqt, query.cb]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // arriving from the lane with the box already open: straight to the counter
+  // the page lands straight on the prizes and the Play button: no gate to open first
   useEffect(() => {
-    if (query.khula) loadReady();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const open = useCallback(() => {
-    if (opened.current) {
-      setBox("open"); // a second input skips to the end
-      return;
-    }
-    opened.current = true;
     loadReady();
-    setBox("opening");
-    try { navigator.vibrate?.(30); } catch {}
-    sparks();
-    const dur = calm ? 250 : repeat ? 400 : 1400;
-    setTimeout(() => { if (!shutRef.current) setBox("open"); }, dur);
-  }, [calm, repeat, loadReady]);
-
-  // any input opens the box, and the page never traps scrolling once it is open
-  useEffect(() => {
-    if (box === "open") return;
-    const root = document.documentElement;
-    const prev = root.style.overflow;
-    root.style.overflow = "hidden";
-    btn.current?.focus({ preventScroll: true });
-    let y0 = 0;
-    const onWheel = (e: WheelEvent) => e.deltaY > 4 && open();
-    const onKey = (e: KeyboardEvent) => {
-      // focus stays inside the matchbox until it opens: Tab wraps around its own controls
-      if (e.key === "Tab" && dialogRef.current) {
-        const f = [...dialogRef.current.querySelectorAll<HTMLElement>("a[href], button:not([disabled])")].filter((x) => x.offsetParent !== null);
-        if (!f.length) return;
-        const i = f.indexOf(document.activeElement as HTMLElement);
-        if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
-        else if (!e.shiftKey && (i === -1 || i === f.length - 1)) { e.preventDefault(); f[0].focus(); }
-        return;
-      }
-      // Space and Enter on a language button or a link press that control, not the box
-      const tgt = e.target as HTMLElement | null;
-      if ((e.key === " " || e.key === "Enter") && tgt && tgt !== btn.current && tgt.closest?.("button, a")) return;
-      if (["ArrowDown", "PageDown", " ", "Enter", "End"].includes(e.key)) {
-        e.preventDefault();
-        open();
-      }
-    };
-    const ts = (e: TouchEvent) => (y0 = e.touches[0].clientY);
-    const tm = (e: TouchEvent) => y0 - e.touches[0].clientY > 24 && open();
-    addEventListener("wheel", onWheel, { passive: true });
-    addEventListener("keydown", onKey);
-    addEventListener("touchstart", ts, { passive: true });
-    addEventListener("touchmove", tm, { passive: true });
-    return () => {
-      root.style.overflow = prev;
-      removeEventListener("wheel", onWheel);
-      removeEventListener("keydown", onKey);
-      removeEventListener("touchstart", ts);
-      removeEventListener("touchmove", tm);
-    };
-  }, [box, open]);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // after Khelo the game is brought to the middle of the screen, so the wheel and its button are both in view
   useEffect(() => {
@@ -236,19 +165,9 @@ export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?
     return () => cancelAnimationFrame(r);
   }, [phase, calm]);
 
+  // frame-time monitor: the median of 30 frames after the page lands; above 20 ms (under 50 fps) this phone gets lite mode
   useEffect(() => {
-    const replay = () => {
-      opened.current = false;
-      scrollTo({ top: 0 });
-      setBox("closed");
-    };
-    addEventListener("gk-replay-box", replay);
-    return () => removeEventListener("gk-replay-box", replay);
-  }, []);
-
-  // frame-time monitor: the median of 30 frames during the arrival; above 20 ms (under 50 fps) this phone gets lite mode
-  useEffect(() => {
-    if (box !== "opening" || lite || calm) return;
+    if (lite || calm) return;
     const times: number[] = [];
     let last = performance.now();
     let raf = 0;
@@ -266,28 +185,7 @@ export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [box, lite, calm]);
-
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  function sparks() {
-    if (calm || lite) return;
-    const c = canvasRef.current;
-    if (!c) return;
-    const g = c.getContext("2d")!;
-    const parts = Array.from({ length: 18 }, () => ({ x: 20, y: 20, vx: 1 + Math.random() * 4, vy: -3 + Math.random() * 6, l: 1 }));
-    const t0 = performance.now();
-    const step = (now: number) => {
-      g.clearRect(0, 0, 120, 40);
-      for (const s of parts) {
-        s.x += s.vx; s.y += s.vy; s.vy += 0.2; s.l = 1 - (now - t0) / 300;
-        g.fillStyle = `rgba(255,${120 + Math.random() * 100},26,${Math.max(0, s.l)})`;
-        g.fillRect(s.x, s.y, 2.5, 2.5);
-      }
-      if (now - t0 < 300) requestAnimationFrame(step);
-      else g.clearRect(0, 0, 120, 40);
-    };
-    requestAnimationFrame(step);
-  }
+  }, [lite, calm]);
 
   const play = useCallback(
     async (extra?: { toss?: { throws: { t: number; vx: number; vy: number }[] } }): Promise<PlayResult | null> => {
@@ -354,11 +252,15 @@ export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?
         burstFor.current = res.playId;
         void prizeBurst(res.prize, originOf(fromEl), lite);
       }
-      if (!res.couponId) return;
+      if (!res.couponId) {
+        setDockOff(true);
+        return;
+      }
       fetch("/api/v1/wallet").then((r) => r.json()).then((w) => { pinFrom(w.coupons); return idbReplace(w.coupons); }).catch(() => {});
       const target = gullakRef.current;
       if (!fromEl || !target || calm) {
         setCount((c) => c + 1);
+        setDockOff(true);
         return;
       }
       const a = fromEl.getBoundingClientRect();
@@ -382,6 +284,8 @@ export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?
         setCount((c) => c + 1);
         try { navigator.vibrate?.(30); } catch {}
         target.animate([{ transform: "rotate(0)" }, { transform: "rotate(8deg)" }, { transform: "rotate(-6deg)" }, { transform: "rotate(3deg)" }, { transform: "rotate(0)" }], { duration: 450 });
+        // the coin has landed; the result card's own "Open my gullak" takes over, so the dock leaves the card clear
+        setTimeout(() => setDockOff(true), 900);
       };
     },
     [calm, lite, shop.initial],
@@ -406,22 +310,16 @@ export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?
   }
   const c = ready?.campaign;
   const closedTag = ready && !ready.eligible && (ready.reason === "closed_hours" || ready.reason === "ended" || ready.reason === "paused");
-  const opening = box === "opening";
 
   return (
     <main className={dusk ? "dusk" : ""} style={{ minHeight: "100dvh", background: dusk ? "#2A1A12" : "var(--bg)", color: dusk ? "#F5E9CF" : "var(--fg)" }}>
       {shop.is_demo && (
-        <div className="demo-ribbon"><div>Demo dukaan: yeh asli dukaan nahi hai</div></div>
+        <div className="demo-ribbon"><div>{t("demo")}</div></div>
       )}
-      {/* fixed above the matchbox too, so a regular standing at the counter reaches the coupon in one tap */}
-      {pinned && phase !== "done" && <>{box === "open" && <PinnedRibbon id={pinned.id} expiresAt={pinned.expiresAt} label={t("show")} />}<div aria-hidden="true" style={{ height: 47 }} /></>}
-      {/* while the matchbox is shut, everything behind it is inert: no focus, no taps, nothing read aloud */}
-      <div inert={box !== "open"}>
-      <header className="wrap" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingTop: 10, paddingBottom: 6 }}>
-        <button className="plate small ghost" aria-label="Matchbox dobara kholo" onClick={() => dispatchEvent(new Event("gk-replay-box"))} style={{ "--pb": p.a } as React.CSSProperties}>
-          <span className="f-display" style={{ fontSize: 20, color: textOn(p.a) }}>{shop.initial}</span>
-        </button>
-        <div style={{ display: "flex", gap: 8 }}>
+      {/* a regular standing at the counter reaches the live coupon in one tap */}
+      {pinned && phase !== "done" && <><PinnedRibbon id={pinned.id} expiresAt={pinned.expiresAt} label={t("show")} lang={lang} /><div aria-hidden="true" style={{ height: 47 }} /></>}
+      <header className="wrap" style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", paddingTop: 10, paddingBottom: 6 }}>
+        <div role="group" aria-label={t("langPick")} style={{ display: "flex", gap: 8 }}>
           {LANGS.map(([l, label]) => (
             <button key={l} className={"plate small " + (lang === l ? "" : "ghost")} aria-pressed={lang === l} onClick={() => { setLang(l); try { localStorage.setItem("gk.lang", l); } catch {} }}>
               {label}
@@ -430,11 +328,11 @@ export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?
         </div>
       </header>
 
-      {/* C2: inside the tray. The counter, the chalkboard and the dukaandaar. */}
+      {/* the counter: the shop's name, today's prizes on the chalkboard, the Play button under it */}
       <section className="wrap" style={{ paddingBottom: 120 }}>
         <div style={{ position: "relative", maxWidth: 520, margin: "0 auto" }}>
-          <Bulbs n={lite ? 6 : 12} lit={box !== "closed" && !!ready && !shut} stagger={lite ? 120 : 60} />
-          <h1 className="f-display truck" style={{ fontSize: "clamp(30px, 9vw, 46px)", lineHeight: 1, margin: "6px 0 2px", color: p.a, ["--sh" as string]: p.b, textAlign: "center" }}>
+          <Bulbs n={lite ? 6 : 12} lit={!!ready && !closedTag} stagger={lite ? 120 : 60} />
+          <h1 className="f-display truck" style={{ fontSize: "clamp(30px, 9vw, 46px)", lineHeight: 1, margin: "6px 0 2px", color: p.a, ["--sh" as string]: p.b, textAlign: "center", overflowWrap: "anywhere" }}>
             {lang === "hi" && shop.name_local ? shop.name_local : shop.name}
           </h1>
           <p className="f-serif" style={{ textAlign: "center", margin: 0, color: dusk ? "#E2CDA2" : "var(--fg)", fontWeight: 500 }}>
@@ -442,21 +340,21 @@ export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?
           </p>
 
           <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) clamp(96px, 30vw, 128px)", gap: 10, alignItems: "end", marginTop: 14 }}>
-            <div className="chalkboard" style={{ padding: "12px 14px", minHeight: 210, animation: box === "open" ? "rise .5s var(--spring-soft) both" : undefined }}>
+            <div className="chalkboard" style={{ padding: "12px 14px", minHeight: 210, minWidth: 0, animation: "rise .5s var(--spring-soft) both" }}>
               <div className="f-chalk" style={{ fontSize: 22, borderBottom: "1px dashed rgba(237,230,211,.5)", marginBottom: 6 }}>{t("prizes")}</div>
               {ready && ready.prizes.length === 0 && <p className="f-chalk" style={{ fontSize: 19, opacity: 0.85, margin: "10px 0" }}>{lang === "en" ? "No game on the board today." : "Aaj board par koi khel nahi."}</p>}
               {!ready && Array.from({ length: 4 }, (_, i) => <div key={i} className="skel" style={{ height: 18, margin: "10px 0", width: `${80 - i * 12}%`, background: "rgba(237,230,211,.18)" }} />)}
               {ready?.prizes.map((pz, i) => (
-                <div key={pz.id} className="f-chalk" style={{ padding: "4px 0", opacity: pz.remaining === 0 ? 0.4 : 1, animation: box === "open" ? `rise .4s var(--spring-soft) ${120 + i * 70}ms both` : undefined }}>
+                <div key={pz.id} className="f-chalk" style={{ padding: "4px 0", opacity: pz.remaining === 0 ? 0.4 : 1, animation: `rise .4s var(--spring-soft) ${120 + i * 70}ms both` }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8, fontSize: 18, lineHeight: 1.15 }}>
-                    <span style={{ textDecoration: pz.remaining === 0 ? "line-through" : undefined, minWidth: 0 }}><Amt text={prizeName(pz)} /></span>
-                    <span style={{ whiteSpace: "nowrap", color: "#F4B400" }}>{pz.pct}%</span>
+                    <span style={{ textDecoration: pz.remaining === 0 ? "line-through" : undefined, minWidth: 0, overflowWrap: "anywhere" }}><Amt text={prizeName(pz)} /></span>
+                    <span style={{ whiteSpace: "nowrap", flex: "none", color: "#F4B400" }}>{pz.pct}%</span>
                   </div>
                   <div style={{ fontSize: 14, opacity: 0.75 }}>{pz.remaining !== null ? `${pz.remaining} ${t("left")}` : t("always")}</div>
                 </div>
               ))}
             </div>
-            <Keeper k={shop.keeper} apron={p.b} size={128} wave={box === "open"} className="keeper-in" style={{ width: "100%", height: "auto" }} />
+            <Keeper k={shop.keeper} apron={p.b} size={128} wave className="keeper-in" style={{ width: "100%", height: "auto" }} />
           </div>
           <div style={{ height: 22, background: "#7A4A26", border: "2.5px solid var(--ink)", marginTop: -2, boxShadow: "0 6px 0 var(--ink)" }} />
 
@@ -487,7 +385,8 @@ export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?
                   }}>
                   <span className="f-display">{geoBusy ? t("geoWait") : pow ? t("play") : t("getting")}</span>
                 </button>
-                <p style={{ fontSize: 13, marginTop: 10, color: dusk ? "#E2CDA2" : undefined }}>{t("sealed")}</p>
+                <p style={{ fontSize: 15, margin: "12px auto 2px", maxWidth: 340, fontWeight: 600, color: dusk ? "#F5E9CF" : undefined }}>{t("howto")}</p>
+                <p style={{ fontSize: 14, margin: 0, color: dusk ? "#E2CDA2" : undefined }}>{t("noDl")}</p>
               </div>
             )}
             {ready?.eligible && c && phase !== "counter" && (
@@ -499,7 +398,8 @@ export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?
             )}
             {phase === "done" && result && (
               <div className="paper rise" style={{ padding: 16, marginTop: 16, textAlign: "center" }}>
-                {result.outcome === "win" ? (
+                {/* a coupon is always a prize: the small consolation reads as a small win, never as "not this time" */}
+                {result.prize && result.couponId ? (
                   <>
                     {result.sig && (
                       <div aria-hidden="true" style={{ position: "relative", width: 96, height: 96, margin: "0 auto 8px" }}>
@@ -507,22 +407,14 @@ export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?
                         <div className="mohar-press" dangerouslySetInnerHTML={{ __html: moharSvg(result.sig, shop.palette, shop.initial) }} />
                       </div>
                     )}
-                    <p className="f-display" style={{ fontSize: 28, margin: 0, color: "var(--press-red)" }}><Amt text={prizeName(result.prize!)} /></p>
-                    <p style={{ margin: "6px 0 12px" }}>{t("won")}</p>
+                    <p style={{ margin: 0, fontWeight: 800, fontSize: 17 }}>{result.outcome === "win" ? t("winTitle") : t("smallTitle")}</p>
+                    <p className="f-display" style={{ fontSize: 28, margin: "2px 0 0", color: "var(--press-red)", overflowWrap: "anywhere" }}><Amt text={prizeName(result.prize)} /></p>
+                    <p style={{ margin: "8px auto 14px", maxWidth: 340 }}>{t("won")}</p>
                   </>
                 ) : (
-                  <>
-                    <p className="f-chalk" style={{ fontSize: 24, margin: 0 }}>{t("lose")}</p>
-                    {result.prize && <p style={{ margin: "6px 0 12px" }}>{t("still")}<b>{prizeName(result.prize)}</b></p>}
-                  </>
+                  <p className="f-chalk" style={{ fontSize: 24, margin: "0 0 12px" }}>{t("lose")}</p>
                 )}
                 {verified === null && <p style={{ fontSize: 13 }}>{t("unverified")}</p>}
-                {result.couponId && (
-                  <ol className="next-steps" style={{ textAlign: "left", margin: "4px auto 14px", maxWidth: 320, paddingLeft: 22, fontSize: 15 }}>
-                    <li>{t("step1")}</li>
-                    <li>{t("step2")}</li>
-                  </ol>
-                )}
                 <div style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center" }}>
                   {result.couponId && <a className="plate red" href={`/w/${result.couponId}`}>{t("show")}</a>}
                   <a className={"plate" + (result.couponId ? " ghost" : "")} href="/w">{t("wallet")}</a>
@@ -540,74 +432,19 @@ export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?
         </div>
       </section>
 
-      {/* docked gullak, on every customer screen. It steps aside while the game is on, and comes back to catch the coin. */}
-      <button ref={gullakRef} aria-label={`${t("wallet")} (${count})`} onClick={() => (location.href = "/w")} tabIndex={phase === "game" ? -1 : undefined} aria-hidden={phase === "game" ? true : undefined}
-        style={{ position: "fixed", right: 12, bottom: "max(12px, env(safe-area-inset-bottom))", width: 56, height: 56, background: "none", border: 0, padding: 0, zIndex: 50, viewTransitionName: "gullak", opacity: phase === "game" ? 0 : 1, transform: phase === "game" ? "translateY(24px)" : "none", pointerEvents: phase === "game" ? "none" : undefined, transition: "opacity .25s, transform .35s var(--spring-soft)" } as React.CSSProperties}>
-        <GullakArt size={56} />
-        <span className="f-mono" style={{ position: "absolute", top: -4, right: -4, minWidth: 24, height: 24, borderRadius: 12, background: "var(--press-red)", color: "#fff", border: "2px solid var(--ink)", fontWeight: 700, fontSize: 13, display: "grid", placeItems: "center" }}>{count}</span>
-      </button>
-      </div>
-
-      {/* C1: the matchbox overlay */}
-      {box !== "open" && (
-        <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={shop.name} onClick={open}
-          style={{ position: "fixed", inset: 0, zIndex: 80, display: "grid", placeItems: "center", background: dusk ? "#2A1A12" : "#E9D9B5", perspective: 1400,
-            transition: opening ? `opacity ${calm ? 250 : 400}ms ease ${calm ? 0 : repeat ? 0 : 1000}ms` : undefined, opacity: opening ? 0 : 1 }}>
-          <div style={{ position: "absolute", inset: 0, opacity: 0.18 }} className="halftone" />
-          {pinned && phase !== "done" && <PinnedRibbon id={pinned.id} expiresAt={pinned.expiresAt} label={t("show")} />}
-          {/* the language is chosen on the box's own screen, before it opens */}
-          <div role="group" aria-label={t("langPick")} onClick={(e) => e.stopPropagation()}
-            style={{ position: "absolute", top: pinned && phase !== "done" ? 56 : 12, right: 12, display: "flex", gap: 6, zIndex: 2 }}>
-            {LANGS.map(([l, label]) => (
-              <button key={l} className={"plate small " + (lang === l ? "" : "ghost")} aria-pressed={lang === l} onClick={() => { setLang(l); try { localStorage.setItem("gk.lang", l); } catch {} }}>
-                {label}
-              </button>
-            ))}
-          </div>
-          <div style={{ textAlign: "center", position: "relative", width: "min(88vw, 420px)" }}>
-            <h1 className="f-display truck" style={{ fontSize: "clamp(32px, 10vw, 50px)", margin: "0 0 14px", color: p.a, ["--sh" as string]: p.b, lineHeight: 1 }}>
-              {shop.name_local ?? shop.name}
-            </h1>
-            <div style={{ position: "relative", width: "100%", aspectRatio: "5 / 3" }}>
-              {/* tray */}
-              <div style={{ position: "absolute", inset: "6% 4%", background: "#E2CDA2", border: "3px solid var(--ink)",
-                transform: opening && !calm ? "translateY(-62%)" : repeat ? "translateY(-22%)" : "none", transition: `transform ${repeat ? 400 : 900}ms var(--ease-hero)` }}>
-                <div style={{ position: "absolute", inset: 8, border: "2px dashed #6E2C17", display: "grid", placeItems: "center" }}>
-                  <span className="f-chalk" style={{ fontSize: 20 }}>{repeat ? `Visit ${Math.max(2, ready?.visitN ?? 2)}` : t("inside")}</span>
-                </div>
-              </div>
-              {/* sleeve */}
-              <div style={{ position: "absolute", inset: 0, transformOrigin: "50% 100%", border: "3px solid var(--ink)", background: dusk ? "#6E2C17" : p.b, boxShadow: "6px 7px 0 var(--ink)",
-                transform: opening && !calm ? "rotateX(18deg) translateY(30%) scale(.96)" : "none", transition: "transform 900ms var(--ease-hero)" }}>
-                <Label palette={shop.palette} initial={shop.initial} seed={shop.slug} title={shop.initial} style={{ position: "absolute", inset: "9% 7% 9% 13%" }} />
-                {shut && (
-                  <div className="tag-tie" style={{ position: "absolute", right: "-4%", top: "18%", width: "52%", transformOrigin: "50% 0" }}>
-                    <HangTag text={shut === "closed_hours" ? (glang === "hi" ? `Aaj ${minuteLabel(c?.open_minute ?? 0)} se` : `Opens ${minuteLabel(c?.open_minute ?? 0)}`) : glang === "hi" ? "Agla khel jald" : "Next game soon"} />
-                  </div>
-                )}
-                {/* striker strip */}
-                <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: "7%", background: "repeating-linear-gradient(0deg,#6E2C17 0 3px,#3a1a0c 3px 6px)", borderRight: "2px solid var(--ink)" }} />
-                <canvas ref={canvasRef} width={120} height={40} style={{ position: "absolute", left: "2%", top: "40%", width: 120, height: 40, pointerEvents: "none" }} />
-              </div>
-            </div>
-            <p style={{ margin: "16px 0 4px", fontWeight: 600, color: dusk ? "#E2CDA2" : "var(--ink)" }}>{shop.address}, {shop.city}</p>
-            <p style={{ margin: "0 0 6px", fontSize: 14, color: dusk ? "#E2CDA2" : "var(--ink)" }}>{t("noDl")}</p>
-            {shut ? (
-              <p className="f-chalk" style={{ margin: "0 0 16px", fontSize: 19, color: dusk ? "#FFE6A0" : "var(--clay-deep)" }}>
-                {shut === "closed_hours" ? (glang === "hi" ? "Dibba abhi band hai. Dukaan khulne par aana." : "The box is shut. Come back when the shop opens.") : glang === "hi" ? "Is dukaan ka agla khel abhi shuru nahi hua." : "This shop's next game has not started yet."}
-              </p>
-            ) : (
-              <p className="f-chalk" style={{ margin: "0 0 16px", fontSize: 17, color: dusk ? "#FFE6A0" : "var(--clay-deep)" }}>{t("howto")}</p>
-            )}
-            <button ref={btn} className={"plate " + (shut ? "ghost" : "red")} style={{ fontSize: 22, minHeight: 58, minWidth: 200 }} onClick={(e) => { e.stopPropagation(); open(); }}>
-              <span className="f-display">{shut ? (glang === "hi" ? "Andar jhaanko" : "Peek inside") : t("open")}</span>
-            </button>
-            {shut && <p style={{ margin: "12px 0 0" }}><a href="/w" onClick={(e) => e.stopPropagation()} style={{ fontWeight: 700, color: dusk ? "#E2CDA2" : "var(--ink)", padding: "12px 6px", display: "inline-block" }}>{t("wallet")}</a></p>}
-          </div>
-        </div>
-      )}
+      {/* docked gullak. It steps aside while the game is on, comes back to catch the coin, then leaves the result card clear. */}
+      {(() => {
+        const away = phase === "game" || dockOff;
+        return (
+          <button ref={gullakRef} aria-label={`${t("wallet")} (${count})`} onClick={() => (location.href = "/w")} tabIndex={away ? -1 : undefined} aria-hidden={away ? true : undefined}
+            style={{ position: "fixed", right: 12, bottom: "max(12px, env(safe-area-inset-bottom))", width: 56, height: 56, background: "none", border: 0, padding: 0, zIndex: 50, viewTransitionName: "gullak", opacity: away ? 0 : 1, transform: away ? "translateY(24px)" : "none", pointerEvents: away ? "none" : undefined, transition: "opacity .25s, transform .35s var(--spring-soft)" } as React.CSSProperties}>
+            <GullakArt size={56} />
+            <span className="f-mono" style={{ position: "absolute", top: -4, right: -4, minWidth: 24, height: 24, borderRadius: 12, background: "var(--press-red)", color: "#fff", border: "2px solid var(--ink)", fontWeight: 700, fontSize: 13, display: "grid", placeItems: "center" }}>{count}</span>
+          </button>
+        );
+      })()}
       <style>{`
-        .keeper-in .kp-head { animation: ${box === "open" ? "kpLook .8s var(--spring-soft) both" : "none"}; }
+        .keeper-in .kp-head { animation: kpLook .8s var(--spring-soft) both; }
         .kp-wave { animation: kpWave 1.1s ease-in-out .2s both; }
         .tag-tie { animation: tagSwing 1.6s var(--spring-soft) both; }
         .mohar-press { position: relative; animation: moharPress .62s cubic-bezier(.3,.1,.3,1) .15s both; }
@@ -646,7 +483,7 @@ function AlreadyPlayed({ at, t, onGift, giftMsg }: { at: string; t: (k: keyof ty
 }
 
 /** Pinned on every page of this shop while one of its coupons is live: one tap to the paper-white counter screen. */
-function PinnedRibbon({ id, expiresAt, label }: { id: string; expiresAt: string; label: string }) {
+function PinnedRibbon({ id, expiresAt, label, lang }: { id: string; expiresAt: string; label: string; lang: Lang }) {
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
     setNow(Date.now());
@@ -655,12 +492,15 @@ function PinnedRibbon({ id, expiresAt, label }: { id: string; expiresAt: string;
   }, []);
   const ms = now === null ? 0 : Math.max(0, new Date(expiresAt).getTime() - now);
   const d = Math.floor(ms / 86400000), h = Math.floor((ms % 86400000) / 3600000), m = Math.floor((ms % 3600000) / 60000);
-  const left = now === null ? "" : d ? `${d} din ${h} ghante` : `${h}h ${m}m`;
+  const left = now === null ? ""
+    : lang === "en" ? (d ? `${d}d ${h}h left` : `${h}h ${m}m left`)
+    : lang === "hi" ? (d ? `${d} दिन ${h} घंटे बचे` : `${h} घंटे ${m} मिनट बचे`)
+    : d ? `${d} din ${h} ghante bache` : `${h} ghante ${m} min bache`;
   return (
     <a href={`/w/${id}`} className="pin-ribbon" onClick={(e) => e.stopPropagation()} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 10, minHeight: 44, background: "var(--press-red)", color: "#FFF6E0", fontWeight: 800, textDecoration: "none", borderBottom: "3px solid var(--ink)", position: "fixed", top: 0, left: 0, right: 0, zIndex: 85, padding: "0 12px" }}>
       <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11" fill="#F4B400" stroke="#1C1210" strokeWidth="2" strokeDasharray="3 2" /><circle cx="13" cy="13" r="6" fill="none" stroke="#1C1210" strokeWidth="1.5" /></svg>
       <span>{label}</span>
-      {left && <span className="f-mono" style={{ fontWeight: 400, fontSize: 13, opacity: 0.9 }}>{left} bache</span>}
+      {left && <span style={{ fontWeight: 600, fontSize: 14 }}>{left}</span>}
     </a>
   );
 }
@@ -686,7 +526,7 @@ function ClosedTag({ reason, open, lang }: { reason: string; open: number; lang:
   return (
     <div style={{ display: "grid", placeItems: "center", padding: 20 }}>
       <div className="tag-tie" style={{ width: 230, transformOrigin: "80% 0" }}><HangTag text={msg} /></div>
-      <p style={{ marginTop: 14, fontWeight: 600 }}>{lang === "hi" ? "Dibba abhi band hai." : "The box is shut for now."}</p>
+      <p style={{ marginTop: 14, fontWeight: 600 }}>{lang === "hi" ? "Abhi khel band hai." : "No game right now."}</p>
     </div>
   );
 }
