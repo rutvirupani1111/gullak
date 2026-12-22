@@ -1,6 +1,6 @@
 import { ownerShop } from "@/lib/session";
 import { withShop } from "@/lib/db";
-const REASON: Record<string, string> = { already_played: "Tried to play a second time", subnet_velocity: "Too many plays from one network", pow_invalid: "Fake request", nonce_reused: "Old request sent again", live_qr_missing: "Played without the Live QR", staff_pin_lock: "Wrong PIN 5 times", staff_pin_backoff: "Wrong PIN 5 times from one phone", geofence: "Too far from the shop", redeem_rate_unusual: "Staff gave more prizes than usual" };
+const REASON: Record<string, string> = { already_played: "Tried to play a second time", subnet_velocity: "Too many plays from one network", pow_invalid: "Fake request", nonce_reused: "Old request sent again", live_qr_missing: "Played without the Live QR", staff_pin_lock: "Wrong PIN 5 times", staff_pin_backoff: "Wrong PIN 5 times from one phone", staff_pin_shop_limit: "Many wrong PINs from new phones, held back for a while", geofence: "Too far from the shop", redeem_rate_unusual: "Staff gave more prizes than usual" };
 export default async function Page({ params }: { params: Promise<{ shop: string }> }) {
   const s = await ownerShop((await params).shop);
   const d = await withShop(s.id, async (q) => ({
