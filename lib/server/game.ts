@@ -1,7 +1,7 @@
 import "server-only";
 import { randomInt, randomBytes, timingSafeEqual } from "node:crypto";
 import { admin, HttpError, withShop, type Q, type Row } from "../db";
-import { appHmac, canonical, hmac, ipHash, sha256, signWith, subnet } from "../crypto";
+import { appHmac, canonical, hmac, ipHash, netOf, sha256, signWith } from "../crypto";
 import { CROCKFORD, luhnChar } from "../code";
 import { isOpenAt, localDay, localDayStart, localParts, nextLocalMinute, nextPlayAt, periodBucket } from "../time";
 import { tierCapFor, tossHits, type Throw } from "../toss-sim";
@@ -50,7 +50,8 @@ export async function peekTokens(key: string, capacity: number, perSec: number):
   );
   return r ? r.tokens : capacity;
 }
-const subnetKey = (ip: string) => appHmac("subnet:" + localDay() + ":" + subnet(ip)).toString("base64url").slice(0, 22);
+// one network is one IPv4 address or one IPv6 /64: a whole carrier /24 is shared by too many honest phones at a busy stall
+const subnetKey = (ip: string) => appHmac("subnet:" + localDay() + ":" + netOf(ip)).toString("base64url").slice(0, 22);
 
 export async function logAbuse(shopId: string | null, campaignId: string | null, reason: string, deviceId: string | null, ip: string, detail: Row = {}) {
   await admin((q) =>
@@ -59,8 +60,8 @@ export async function logAbuse(shopId: string | null, campaignId: string | null,
 }
 
 // ---------- proof of work ----------
-const PLAY_CAP = 12;
-const PLAY_RATE = 12 / 3600;
+const PLAY_CAP = 20;
+const PLAY_RATE = 20 / 3600;
 export async function powBits(ip: string, campaignId: string): Promise<number | null> {
   const t = await peekTokens(`play:${campaignId}:${subnetKey(ip)}`, PLAY_CAP, PLAY_RATE);
   if (t >= 1) return 14;

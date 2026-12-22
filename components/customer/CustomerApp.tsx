@@ -26,6 +26,9 @@ const T = {
   getting: { hi: "तैयारी...", hinglish: "Taiyaari...", en: "Getting ready..." },
   howto: { hi: "खेलो दबाओ। जीतो तो बिल देते समय कूपन काउंटर पर दिखाओ।", hinglish: "Khelo dabao. Jeeto to bill dete waqt coupon counter par dikhao.", en: "Press Play. If you win, show the coupon at the counter when you pay." },
   played: { hi: "आज खेल लिया। कल फिर आना।", hinglish: "Aaj khel liya. Kal phir aana.", en: "You have played today. Come back tomorrow." },
+  playedWeek: { hi: "इस हफ़्ते खेल लिया। अगले हफ़्ते फिर आना।", hinglish: "Is hafte khel liya. Agle hafte phir aana.", en: "You have played this week. Come back next week." },
+  playedGame: { hi: "यह खेल आप खेल चुके हो। इसमें एक ही बार खेल सकते हैं।", hinglish: "Yeh khel aap khel chuke ho. Ismein ek hi baar khel sakte hain.", en: "You have played this game. It is one play per phone." },
+  soldOut: { hi: "आज के इनाम ख़त्म। कल फिर आना।", hinglish: "Aaj ke inaam khatam. Kal phir aana.", en: "Today's prizes are finished. Come back tomorrow." },
   net: { hi: "नेटवर्क नहीं मिला। दोबारा कोशिश हो रही है।", hinglish: "Network nahi mila. Dobara try kar rahe hain.", en: "No network. Trying again." },
   lose: { hi: "इस बार नहीं। कल फिर आना।", hinglish: "Is baar nahi. Kal phir aana.", en: "Not this time. Come back tomorrow." },
   winTitle: { hi: "आप जीते!", hinglish: "Aap jeete!", en: "You won!" },
@@ -64,6 +67,17 @@ async function solvePow(nonce: string, bits: number, signal: { stop: boolean }):
 
 function canonical(o: Record<string, unknown>) {
   return JSON.stringify(Object.keys(o).sort().reduce<Record<string, unknown>>((a, k) => ((a[k] = o[k]), a), {}));
+}
+/** The public key a result names by kv: this page's own, or after the owner rotated keys, the matching published one. */
+async function sealKey(shop: Shop, kv: unknown): Promise<string | null> {
+  if (kv === undefined || kv === shop.kv) return shop.pub;
+  try {
+    const r = await fetch(`/api/v1/s/${shop.slug}/keys`, { cache: "no-store" });
+    const j: { keys: { kv: number; publicKey: string }[] } = await r.json();
+    return j.keys.find((k) => k.kv === kv)?.publicKey ?? null;
+  } catch {
+    return null;
+  }
 }
 async function verifySig(pubB64: string, payload: Record<string, unknown>, sigB64: string): Promise<boolean | null> {
   try {
@@ -213,7 +227,8 @@ export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?
             return null;
           }
           if (d.payload && d.sig) {
-            const ok = await verifySig(shop.pub, d.payload, d.sig);
+            const pub = await sealKey(shop, d.payload.kv);
+            const ok = pub ? await verifySig(pub, d.payload, d.sig) : null;
             if (ok === false) {
               setErr(t("fake"));
               return null;
@@ -362,8 +377,9 @@ export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?
             {netErr && <p className="paper" style={{ padding: 12 }}>{t("net")}</p>}
             {err && <p className="paper" role="alert" style={{ padding: 12, borderColor: "var(--press-red)" }}>{err}</p>}
             {ready && !ready.eligible && ready.reason === "already_played" && (
-              <AlreadyPlayed at={ready.nextPlayAt!} t={t} onGift={sendGift} giftMsg={giftMsg} />
+              <AlreadyPlayed at={ready.nextPlayAt!} period={c?.period ?? "day"} lang={lang} onDone={() => loadReady()} t={t} onGift={sendGift} giftMsg={giftMsg} />
             )}
+            {ready && !ready.eligible && ready.reason === "sold_out" && <p className="paper" style={{ padding: 14, fontWeight: 700 }}>{t("soldOut")}</p>}
             {ready && !ready.eligible && ready.reason === "live_qr_required" && <p className="paper" style={{ padding: 14, fontWeight: 700 }}>{t("liveQr")}</p>}
             {ready && !ready.eligible && ready.reason === "rate_limited" && <p className="paper" style={{ padding: 14 }}>{t("rate")}</p>}
             {ready?.eligible && c && phase === "counter" && (
@@ -461,18 +477,28 @@ export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?
   );
 }
 
-function AlreadyPlayed({ at, t, onGift, giftMsg }: { at: string; t: (k: keyof typeof T) => string; onGift: () => void; giftMsg: string | null }) {
+function AlreadyPlayed({ at, period, lang, onDone, t, onGift, giftMsg }: { at: string; period: string; lang: Lang; onDone: () => void; t: (k: keyof typeof T) => string; onGift: () => void; giftMsg: string | null }) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     const i = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(i);
   }, []);
   const ms = Math.max(0, new Date(at).getTime() - now);
-  const hh = Math.floor(ms / 3600000), mm = Math.floor((ms % 3600000) / 60000), ss = Math.floor((ms % 60000) / 1000);
+  // when the wait is over, ask again: the Play button comes back without a reload
+  const asked = useRef<string | null>(null);
+  const done = useRef(onDone);
+  done.current = onDone;
+  useEffect(() => {
+    if (ms > 0 || period === "campaign" || asked.current === at) return;
+    asked.current = at;
+    setTimeout(() => done.current(), 2000);
+  }, [ms, at, period]);
+  const dd = Math.floor(ms / 86400000), hh = Math.floor((ms % 86400000) / 3600000), mm = Math.floor((ms % 3600000) / 60000), ss = Math.floor((ms % 60000) / 1000);
+  const days = dd > 0 ? `${dd} ${lang === "en" ? (dd === 1 ? "day" : "days") : lang === "hi" ? "दिन" : "din"} ` : "";
   return (
     <div className="chalkboard" style={{ padding: 16, textAlign: "center" }}>
-      <p className="f-chalk" style={{ fontSize: 22, margin: 0 }}>{t("played")}</p>
-      <p className="f-mono" style={{ fontSize: 30, margin: "8px 0", color: "#F4B400" }}>{String(hh).padStart(2, "0")}:{String(mm).padStart(2, "0")}:{String(ss).padStart(2, "0")}</p>
+      <p className="f-chalk" style={{ fontSize: 22, margin: 0 }}>{t(period === "week" ? "playedWeek" : period === "campaign" ? "playedGame" : "played")}</p>
+      {period !== "campaign" && <p className="f-mono" style={{ fontSize: 30, margin: "8px 0", color: "#F4B400" }}>{days}{String(hh).padStart(2, "0")}:{String(mm).padStart(2, "0")}:{String(ss).padStart(2, "0")}</p>}
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center" }}>
         <a className="plate" href="/w">{t("wallet")}</a>
         <button className="plate ghost" onClick={onGift}>{t("gift")}</button>

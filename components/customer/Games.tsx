@@ -294,6 +294,13 @@ export function Toss({ play, onLanded, lang, seed, calm }: { play: PlayFn; onLan
     setBusy(false);
     if (r) onLanded(r, gk.current);
   }
+  function add(th: { t: number; vx: number; vy: number }) {
+    const hit = judgeThrow(th, seed).hit;
+    const list = [...throws, { ...th, hit }];
+    setThrows(list);
+    pts.current = [];
+    if (list.length >= TOSS.max) finish(list);
+  }
   function up(e: React.PointerEvent) {
     if (t0 === null || throws.length >= TOSS.max || busy) return;
     const now = performance.now();
@@ -301,13 +308,15 @@ export function Toss({ play, onLanded, lang, seed, calm }: { play: PlayFn; onLan
     if (recent.length < 2) return;
     const a = recent[0], b = recent[recent.length - 1];
     const dt = Math.max(1, b.t - a.t) / 1000;
-    const th = { t: Math.round(now - t0), vx: (b.x - a.x) / dt, vy: (a.y - b.y) / dt };
-    const hit = judgeThrow(th, seed).hit;
-    const list = [...throws, { ...th, hit }];
-    setThrows(list);
-    pts.current = [];
-    if (list.length >= TOSS.max) finish(list);
+    add({ t: Math.round(now - t0), vx: (b.x - a.x) / dt, vy: (a.y - b.y) / dt });
     void e;
+  }
+  // the same game with one button: a straight throw, timed to the moving gullak. Works by keyboard and without swipes,
+  // so every prize on the board can be reached without the flick.
+  function press() {
+    if (busy || throws.length >= TOSS.max) return;
+    if (t0 === null) return setT0(performance.now());
+    add({ t: Math.round(performance.now() - t0), vx: 0, vy: 900 });
   }
   return (
     <div style={{ display: "grid", justifyItems: "center", gap: 10 }}>
@@ -324,7 +333,7 @@ export function Toss({ play, onLanded, lang, seed, calm }: { play: PlayFn; onLan
         </p>
       </div>
       <p style={{ fontSize: 13 }}>{lang === "hi" ? "3 baar phenko. Nishaana inaam ki seedhi kholta hai, inaam server chunta hai." : "Three throws. Hits unlock higher prizes; the server still draws the prize."}</p>
-      {calm && t0 === null && <button className="plate small" onClick={() => finish([])}>{lang === "hi" ? "Bina khel ke nateeja" : "Skip to result"}</button>}
+      <button className="plate small" onClick={press} disabled={busy || throws.length >= TOSS.max}>{t0 === null ? (lang === "hi" ? "Button se khelo" : "Play with a button") : lang === "hi" ? "Phenko" : "Throw"}</button>
     </div>
   );
 }

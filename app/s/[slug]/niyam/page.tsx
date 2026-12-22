@@ -14,7 +14,10 @@ export default async function Rules({ params }: { params: Promise<{ slug: string
     const c = await currentCampaign(q, shop.id);
     if (!isRunning(c)) return null;
     const all = await availablePrizes(q, c!);
-    return { c: c!, prizes: all.filter((p) => p.weight > 0 || isFloor(p)), layout: layoutOf(all) };
+    // in the toss game hits raise the prize ceiling, so the odds are printed for each number of hits
+    const skill = c!.game === "toss" || c!.strict_skill;
+    const byHits = skill ? [layoutOf(await availablePrizes(q, c!, 1)), layoutOf(await availablePrizes(q, c!, 2)), layoutOf(all)] : null;
+    return { c: c!, prizes: all.filter((p) => p.weight > 0 || isFloor(p)), layout: layoutOf(all), byHits };
   });
   const fmt = (s: string) => new Date(s).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
   return (
@@ -52,6 +55,18 @@ export default async function Rules({ params }: { params: Promise<{ slug: string
                 </li>
               ))}
             </ul>
+            {d.byHits && (
+              <>
+                <p style={{ marginBottom: 4 }}><b>Gullak toss mein nishaane se odds badalte hain. / In the toss game, hits change the odds:</b></p>
+                <ul style={{ margin: 0, paddingLeft: 18, lineHeight: 1.5 }}>
+                  {(["0 nishaana / 0 hits", "1 ya 2 nishaane / 1 or 2 hits", "3 nishaane / 3 hits"] as const).map((label, i) => (
+                    <li key={label} style={{ overflowWrap: "anywhere" }}>
+                      {label}: {d.byHits![i].map((l) => `${d.prizes.find((p) => p.id === l.prizeId)?.label_en ?? ""} ${l.pct}%`).join(", ")}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
             <p>Jab koi inaam khatam ho jaata hai, baaki inaamon ke odds unke wazan ke hisaab se barabar badh jaate hain. When a prize runs out, the remaining odds are recomputed in proportion to the other prizes' weights.</p>
             <p>Coupon {d.prizes[0]?.expiry_days ?? 7} din mein khatam hota hai, ek baar counter par thappa lagta hai. Coupons expire after the stated days and are stamped once at the counter.</p>
           </>

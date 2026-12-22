@@ -18,6 +18,11 @@ const config: NextConfig = {
           { key: "Permissions-Policy", value: "camera=(self), geolocation=(self)" },
         ],
       },
+      // private screens, wallets and one-off links are never shown in search results, even if a link to one leaks
+      ...["/dukaan/:path*", "/counter/:path*", "/counter", "/w/:path*", "/w", "/g/:path*", "/demo", "/login", "/signup", "/recover"].map((source) => ({
+        source,
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      })),
     ];
   },
 };
