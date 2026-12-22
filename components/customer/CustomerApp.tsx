@@ -36,7 +36,7 @@ const T = {
   won: { hi: "कूपन आपकी गुल्लक में है। बिल देते समय काउंटर पर दिखाओ।", hinglish: "Coupon aapki gullak mein hai. Bill dete waqt counter par dikhao.", en: "The coupon is in your gullak. Show it at the counter when you pay." },
   demo: { hi: "डेमो दुकान: यह असली दुकान नहीं है", hinglish: "Demo dukaan: yeh asli dukaan nahi hai", en: "Demo shop: not a real shop" },
   wallet: { hi: "गुल्लक खोलो", hinglish: "Gullak kholo", en: "Open my gullak" },
-  rules: { hi: "नियम और असली odds", hinglish: "Niyam aur asli odds", en: "Rules and real odds" },
+  rules: { hi: "नियम और असली चांस", hinglish: "Niyam aur asli odds", en: "Rules and real odds" },
   left: { hi: "बचे", hinglish: "bache", en: "left" },
   always: { hi: "हमेशा मिलता है", hinglish: "hamesha milta hai", en: "never runs out" },
   liveQr: { hi: "काउंटर वाले फ़ोन का QR स्कैन करो।", hinglish: "Counter wale phone ka QR scan karo.", en: "Scan the QR on the counter phone." },
@@ -121,7 +121,6 @@ export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?
   useOfflineShell();
   const p = pal(shop.palette);
   const t = (k: keyof typeof T) => T[k][lang];
-  const glang = lang === "en" ? "en" : "hi";
   const msg = (d: { message_hi?: string; message_en?: string }) => (lang === "en" ? d.message_en : d.message_hi) ?? "";
 
   useEffect(() => {
@@ -407,9 +406,9 @@ export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?
             )}
             {ready?.eligible && c && phase !== "counter" && (
               <div className="rise" ref={gameRef}>
-                {c.game === "chakri" && <Chakri autoStart prizes={ready.prizes} layout={ready.layout} play={play} onLanded={landed} lang={glang} calm={calm} lite={lite} palette={shop.palette} initial={shop.initial} />}
-                {c.game === "patti" && <Patti autoStart play={play} onLanded={landed} lang={glang} palette={shop.palette} initial={shop.initial} />}
-                {c.game === "toss" && <Toss play={play} onLanded={landed} lang={glang} seed={ready.tossSeed} calm={calm} />}
+                {c.game === "chakri" && <Chakri autoStart prizes={ready.prizes} layout={ready.layout} play={play} onLanded={landed} lang={lang} calm={calm} lite={lite} palette={shop.palette} initial={shop.initial} />}
+                {c.game === "patti" && <Patti autoStart play={play} onLanded={landed} lang={lang} palette={shop.palette} initial={shop.initial} />}
+                {c.game === "toss" && <Toss play={play} onLanded={landed} lang={lang} seed={ready.tossSeed} calm={calm} />}
               </div>
             )}
             {phase === "done" && result && (
@@ -439,7 +438,7 @@ export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?
                 {giftMsg && <p role="status" style={{ fontSize: 14, margin: "10px 0 0" }}>{giftMsg}</p>}
               </div>
             )}
-            {closedTag && <ClosedTag reason={ready!.reason!} open={c?.open_minute ?? 0} lang={glang} />}
+            {closedTag && <ClosedTag reason={ready!.reason!} open={c?.open_minute ?? 0} lang={lang} />}
           </div>
           <p style={{ textAlign: "center", marginTop: 24 }}>
             <a href={`/s/${shop.slug}/niyam`} style={{ color: dusk ? "#E2CDA2" : "var(--fg)", fontWeight: 600, padding: "12px 4px", display: "inline-block" }}>{t("rules")}</a>
@@ -547,12 +546,15 @@ function HangTag({ text }: { text: string }) {
   );
 }
 
-function ClosedTag({ reason, open, lang }: { reason: string; open: number; lang: "hi" | "en" }) {
-  const msg = reason === "closed_hours" ? (lang === "hi" ? `Aaj ${minuteLabel(open)} se` : `Opens at ${minuteLabel(open)}`) : lang === "hi" ? "Agla khel jald" : "Next game soon";
+function ClosedTag({ reason, open, lang }: { reason: string; open: number; lang: Lang }) {
+  const at = minuteLabel(open);
+  const msg = reason === "closed_hours"
+    ? (lang === "en" ? `Opens at ${at}` : lang === "hi" ? `आज ${at} से` : `Aaj ${at} se`)
+    : lang === "en" ? "Next game soon" : lang === "hi" ? "अगला खेल जल्द" : "Agla khel jald";
   return (
     <div style={{ display: "grid", placeItems: "center", padding: 20 }}>
       <div className="tag-tie" style={{ width: 230, transformOrigin: "80% 0" }}><HangTag text={msg} /></div>
-      <p style={{ marginTop: 14, fontWeight: 600 }}>{lang === "hi" ? "Abhi khel band hai." : "No game right now."}</p>
+      <p style={{ marginTop: 14, fontWeight: 600 }}>{lang === "en" ? "No game right now." : lang === "hi" ? "अभी खेल बंद है।" : "Abhi khel band hai."}</p>
     </div>
   );
 }

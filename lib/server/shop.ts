@@ -68,8 +68,9 @@ const STARTER: P[] = [
   { hi: "Muft bun maska", en: "Free bun maska", kind: "free_item", w: 1200, cost: 1500, tier: 2, stock: 25, cap: 5 },
   { hi: "Poora order 20% off", en: "20% off the whole order", kind: "pct_off", value: 20, w: 300, cost: 3000, tier: 3, stock: 6, cap: 1, minBill: 5000 },
 ];
-// the demo's live game has run for a month, so its jars were filled for a month
-const DEMO_LIVE: P[] = STARTER.map((p) => (p.stock ? { ...p, stock: p.kind === "pct_off" ? 40 : p.cap === 12 ? 300 : 150 } : p));
+// the demo's live game runs about two months, so its jars were filled for the whole game at each prize's daily cap:
+// a visitor's first look at the game page is a healthy shop, with no "runs out before the game ends" warning
+const DEMO_LIVE: P[] = STARTER.map((p) => (p.stock ? { ...p, stock: p.kind === "pct_off" ? 80 : p.cap === 12 ? 800 : 400 } : p));
 
 /** Removes shops with everything they hold, including their events, and the phones only they knew. */
 export async function purgeShopsIn(q: Q, ids: string[]) {

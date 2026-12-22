@@ -11,7 +11,9 @@ export type PlayResult = {
   prize: { id: string; label_hi: string; label_en: string; kind: string; value: number; minBill: number } | null;
   layout: { prizeId: string; pct: number }[]; outcome: "win" | "lose"; tossHits: number | null;
 };
-type Lang = "hi" | "en";
+type Lang = "hi" | "hinglish" | "en";
+/** One string per language: Hinglish, English, Hindi in Devanagari, so a Hindi screen never mixes scripts. */
+const say = (l: Lang, hinglish: string, en: string, hi: string) => (l === "en" ? en : l === "hi" ? hi : hinglish);
 type PlayFn = (extra?: { toss?: { throws: { t: number; vx: number; vy: number }[] } }) => Promise<PlayResult | null>;
 type Prize = { id: string; label_hi: string; label_en: string; pct: number };
 const COLS = ["#F4B400", "#D7261E", "#13804F", "#E2207B", "#0E8A86", "#FF7A1A", "#B9502B", "#F5E9CF"];
@@ -44,7 +46,7 @@ export function Chakri({ prizes, layout: initial, play, onLanded, lang, calm, li
   const segs = segments(layout);
   const name = (id: string) => {
     const p = prizes.find((x) => x.id === id);
-    return p ? (lang === "hi" ? p.label_hi : p.label_en) : "";
+    return p ? (lang === "en" ? p.label_en : p.label_hi) : "";
   };
 
   async function spin() {
@@ -162,11 +164,11 @@ export function Chakri({ prizes, layout: initial, play, onLanded, lang, calm, li
       </div>
       {!win && (
         <button className="plate red gk-spin" style={{ fontSize: 22, minWidth: 200 }} onClick={spin} disabled={busy}>
-          <span className="f-display">{busy ? (lang === "hi" ? "Ghoom rahi hai" : "Spinning") : lang === "hi" ? "Chakri ghumao" : "Spin the wheel"}</span>
+          <span className="f-display">{busy ? say(lang, "Ghoom rahi hai", "Spinning", "घूम रही है") : say(lang, "Chakri ghumao", "Spin the wheel", "चकरी घुमाओ")}</span>
         </button>
       )}
       {/* the printed odds slip under the wheel: every segment is its real chance, nothing hidden */}
-      <ul className="kraftp" aria-label={lang === "hi" ? "Har inaam ke asli odds" : "The real odds of each prize"} style={{ listStyle: "none", padding: "10px 12px", margin: 0, display: "grid", gap: 4, width: "100%", maxWidth: 340, boxSizing: "border-box", boxShadow: "3px 4px 0 var(--ink)" }}>
+      <ul className="kraftp" aria-label={say(lang, "Har inaam ke asli odds", "The real odds of each prize", "हर इनाम का असली चांस")} style={{ listStyle: "none", padding: "10px 12px", margin: 0, display: "grid", gap: 4, width: "100%", maxWidth: 340, boxSizing: "border-box", boxShadow: "3px 4px 0 var(--ink)" }}>
         {segs.map((s, i) => (
           <li key={s.prizeId} style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: win === s.prizeId ? 800 : 500, background: win === s.prizeId ? "#FFE6A0" : undefined, transition: "background .3s" }} id={win === s.prizeId ? "gk-win-label" : undefined}>
             <span style={{ width: 14, height: 14, background: COLS[i % COLS.length], border: "2px solid var(--ink)", flex: "none" }} />
@@ -214,7 +216,7 @@ export function Patti({ play, onLanded, lang, palette, initial, autoStart = fals
     g.fillStyle = "#1C1210";
     g.font = "bold 18px sans-serif";
     g.textAlign = "center";
-    g.fillText(lang === "hi" ? "Yahan ghiso" : "Scratch here", 150, 96);
+    g.fillText(say(lang, "Yahan ghiso", "Scratch here", "यहाँ घिसो"), 150, 96);
     g.globalCompositeOperation = "destination-out";
   }, [res, lang]);
 
@@ -252,21 +254,21 @@ export function Patti({ play, onLanded, lang, palette, initial, autoStart = fals
           <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", textAlign: "center", padding: 10 }}>
             <div>
               <div dangerouslySetInnerHTML={{ __html: labelSvg({ palette, initial, seed: res.playId, w: 120, h: 50, title: initial }) }} style={{ width: 120, height: 50, margin: "0 auto 6px" }} />
-              <p className="f-display" style={{ margin: 0, fontSize: 22, color: "#D7261E" }}>{res.prize ? <Amt text={lang === "hi" ? res.prize.label_hi : res.prize.label_en} /> : lang === "hi" ? "Is baar nahi" : "Not this time"}</p>
+              <p className="f-display" style={{ margin: 0, fontSize: 22, color: "#D7261E" }}>{res.prize ? <Amt text={lang === "en" ? res.prize.label_en : res.prize.label_hi} /> : say(lang, "Is baar nahi", "Not this time", "इस बार नहीं")}</p>
             </div>
           </div>
         ) : (
           <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", background: "repeating-linear-gradient(45deg,#A8AFAA 0 8px,#B9C0BB 8px 16px)" }}>
-            <button className="plate red" onClick={start} disabled={busy}><span className="f-display">{busy ? "..." : lang === "hi" ? "Patti lo" : "Take a ticket"}</span></button>
+            <button className="plate red" onClick={start} disabled={busy}><span className="f-display">{busy ? "..." : say(lang, "Patti lo", "Take a ticket", "पट्टी लो")}</span></button>
           </div>
         )}
         {res && (
           <canvas ref={foil} width={300} height={180} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", cursor: "grab" }}
             onPointerDown={(e) => { drawing.current = true; (e.target as HTMLElement).setPointerCapture(e.pointerId); scratch(e); }}
-            onPointerMove={scratch} onPointerUp={() => (drawing.current = false)} aria-label={lang === "hi" ? "Ghisne wali patti" : "Scratch card"} />
+            onPointerMove={scratch} onPointerUp={() => (drawing.current = false)} aria-label={say(lang, "Ghisne wali patti", "Scratch card", "घिसने वाली पट्टी")} />
         )}
       </div>
-      {res && !done && <button className="plate ghost small" onClick={reveal}>{lang === "hi" ? "Seedha dikhao" : "Reveal"}</button>}
+      {res && !done && <button className="plate ghost small" onClick={reveal}>{say(lang, "Seedha dikhao", "Reveal", "सीधा दिखाओ")}</button>}
     </div>
   );
 }
@@ -329,11 +331,11 @@ export function Toss({ play, onLanded, lang, seed, calm }: { play: PlayFn; onLan
         </div>
         <div style={{ position: "absolute", bottom: 16, left: "calc(50% - 20px)", width: 40, height: 40, borderRadius: "50%", background: "#F4B400", border: "3px solid var(--ink)" }} />
         <p className="f-chalk" style={{ position: "absolute", bottom: 64, width: "100%", textAlign: "center", fontSize: 18 }}>
-          {t0 === null ? (lang === "hi" ? "Sikka upar ki taraf jhatko" : "Flick the coin upward") : `${throws.filter((x) => x.hit).length} / ${throws.length}`}
+          {t0 === null ? say(lang, "Sikka upar ki taraf jhatko", "Flick the coin upward", "सिक्का ऊपर की तरफ़ झटको") : `${throws.filter((x) => x.hit).length} / ${throws.length}`}
         </p>
       </div>
-      <p style={{ fontSize: 13 }}>{lang === "hi" ? "3 baar phenko. Nishaana inaam ki seedhi kholta hai, inaam server chunta hai." : "Three throws. Hits unlock higher prizes; the server still draws the prize."}</p>
-      <button className="plate small" onClick={press} disabled={busy || throws.length >= TOSS.max}>{t0 === null ? (lang === "hi" ? "Button se khelo" : "Play with a button") : lang === "hi" ? "Phenko" : "Throw"}</button>
+      <p style={{ fontSize: 14, maxWidth: 320, textAlign: "center" }}>{say(lang, "3 baar phenko. Nishaana lage to bade inaam khulte hain; inaam phir bhi qismat se nikalta hai.", "Three throws. Hits unlock bigger prizes; the prize is still drawn by chance.", "3 बार फेंको। निशाना लगे तो बड़े इनाम खुलते हैं; इनाम फिर भी क़िस्मत से निकलता है।")}</p>
+      <button className="plate small" onClick={press} disabled={busy || throws.length >= TOSS.max}>{t0 === null ? say(lang, "Button se khelo", "Play with a button", "बटन से खेलो") : say(lang, "Phenko", "Throw", "फेंको")}</button>
     </div>
   );
 }

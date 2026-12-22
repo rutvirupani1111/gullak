@@ -202,15 +202,20 @@ export function ShopCard({ shop, comeback }: { shop: StallShop; comeback: boolea
   const w = shopWords(shop, comeback);
   const { a, b } = pal(shop.palette);
   const k = 1.78, sx = 40, sy = 84; // the stall is 300 x 290, shown 1.78x
-  const nameSize = Math.max(18, Math.min(36, Math.floor((168 * k - 18) / Math.max(6, [...shop.name].length * 0.62))));
+  // the signboard keeps a margin on both sides; a long name takes two lines there instead of running into the frame
+  const chars = Math.max(6, [...shop.name].length * 0.62);
+  const oneLine = Math.floor((168 * k - 28) / chars);
+  const nameSize = oneLine >= 22 ? Math.min(36, oneLine) : Math.max(14, Math.min(26, Math.floor((2 * (168 * k - 28)) / chars)));
+  // the right-hand title steps down for long names, so the brand line at the foot always has its room
+  const titleSize = [...shop.name].length <= 18 ? 40 : [...shop.name].length <= 30 ? 32 : 26;
   return (
     <div style={{ ...OG, display: "flex", position: "relative", background: PAPER, fontFamily: "Anek", color: INK }}>
       {img(fieldSvg(1200, 630, PAPER, "#B9502B", 0.14), 1200, 630, { left: 0, top: 0 })}
       {img(bulbsSvg(1200, 14), 1200, 70, { left: 0, top: 0 })}
       {img(stallSvg({ kind: stallKind(shop.keeper?.prop ?? "kettle"), a, b, keeper: shop.keeper, pattern: hashSeed(shop.name) % 8 }), 300 * k, 290 * k, { left: sx, top: sy })}
       {/* the shop's name on its own signboard */}
-      <div style={{ position: "absolute", left: sx + 66 * k, top: sy + 13 * k, width: 168 * k, height: 30 * k, display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <span style={{ fontFamily: "Modak", fontSize: nameSize, lineHeight: 1, color: INK, textShadow: `2px 2px 0 ${b}` }}>{shop.name}</span>
+      <div style={{ position: "absolute", left: sx + 66 * k, top: sy + 13 * k, width: 168 * k, height: 30 * k, padding: "0 14px", overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <span style={{ fontFamily: "Modak", fontSize: nameSize, lineHeight: 1, color: INK, textAlign: "center", textShadow: `2px 2px 0 ${b}` }}>{shop.name}</span>
       </div>
 
       <div style={{ position: "absolute", left: 640, top: 96, width: 520, height: 500, display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
@@ -220,7 +225,7 @@ export function ShopCard({ shop, comeback }: { shop: StallShop; comeback: boolea
               <span style={{ fontFamily: "Modak", fontSize: 58, lineHeight: 1, color: textOn(a) }}>{shop.initial}</span>
             </div>
             <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
-              <span style={{ fontWeight: 800, fontSize: 40, lineHeight: 1.05 }}>{shop.name}</span>
+              <span style={{ fontWeight: 800, fontSize: titleSize, lineHeight: 1.05 }}>{shop.name}</span>
               {w.local && <span style={{ fontWeight: 800, fontSize: 30, lineHeight: 1.2 }}>{w.local}</span>}
               <span style={{ fontWeight: 600, fontSize: 26, opacity: 0.8 }}>{shop.city}</span>
             </div>
