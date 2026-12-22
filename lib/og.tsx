@@ -104,7 +104,7 @@ function Brand({ color = PAPER, label }: { color?: string; label: string }) {
 
 // ---------- the plain Gullak card: the home page, a bad link, a shop that is gone ----------
 
-export const PLAIN_WORDS = ["Gullak", "Dukaan ka khel, counter ka thappa", "Scan the QR at a tapri, play a sealed 10-second game,", "and keep the coupon in a clay gullak on your phone."];
+export const PLAIN_WORDS = ["Gullak", "Scan-and-win coupons for small shops", "Customers scan your QR, play a 10-second game", "and show the coupon at the counter."];
 
 export function PlainCard() {
   return (

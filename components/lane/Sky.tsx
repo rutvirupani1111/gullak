@@ -1,5 +1,5 @@
-// The top of the lane at dusk: printed sunset bands, kites on their strings, far rooftops with
-// water tanks and a tower, and the clay gullak on the parapet taking a coin.
+// The top of the lane at dusk: printed sunset bands, far rooftops with a dish and a tower, and the clay
+// gullak on the parapet taking a coin. The kites have their own corner of the sky, away from the words.
 const INK = "#1C1210";
 
 export function Sky() {
@@ -27,24 +27,6 @@ export function Sky() {
       <circle cx="268" cy="190" r="58" fill="#FFE6A0" />
       <path d="M210 196 h116 M214 206 h108 M220 216 h96" stroke="#FF7A1A" strokeWidth="4" />
 
-      {/* kites and their strings, swaying */}
-      <g className="kite" style={{ transformOrigin: "70px 70px" }}>
-        <path d="M70 46 l18 24 l-18 24 l-18 -24z" fill="#D7261E" stroke={INK} strokeWidth="2.5" />
-        <path d="M70 46 v48 M52 70 h36" stroke={INK} strokeWidth="1.5" />
-        <path d="M70 94 l-6 10 h12z" fill="#13804F" stroke={INK} strokeWidth="1.5" />
-        <path d="M70 70 q-40 80 -90 240" stroke={INK} strokeWidth="1" fill="none" opacity=".6" />
-      </g>
-      <g className="kite k2" style={{ transformOrigin: "176px 34px" }}>
-        <path d="M176 18 l12 16 l-12 16 l-12 -16z" fill="#0E8A86" stroke={INK} strokeWidth="2" />
-        <path d="M176 18 v32" stroke={INK} strokeWidth="1.2" />
-        <path d="M176 34 q30 90 -20 270" stroke={INK} strokeWidth="1" fill="none" opacity=".5" />
-      </g>
-      <g className="kite k3" style={{ transformOrigin: "352px 58px" }}>
-        <path d="M352 40 l15 18 l-15 18 l-15 -18z" fill="#F5E9CF" stroke={INK} strokeWidth="2.2" />
-        <path d="M352 40 l15 18 l-15 18z" fill="#E2207B" />
-        <path d="M352 58 q30 120 60 250" stroke={INK} strokeWidth="1" fill="none" opacity=".5" />
-      </g>
-
       {/* far rooftops: water tanks, a dish, a mobile tower, a temple, a clothesline */}
       <g className="roofs">
         <path
@@ -53,17 +35,35 @@ export function Sky() {
           stroke={INK}
           strokeWidth="2"
         />
-        <rect x="80" y="186" width="22" height="18" rx="4" fill={INK} />
-        <rect x="246" y="194" width="22" height="18" rx="4" fill={INK} />
+        {/* only the far right keeps its details (a dish and a mobile tower), clear of the words and the handbill */}
         <path d="M352 214 a12 12 0 0 1 22 -8" fill="none" stroke={INK} strokeWidth="3" />
         <path d="M363 210 v-8" stroke={INK} strokeWidth="2" />
-        <path d="M144 170 l-10 -40 l20 0z M144 130 v-14" fill={INK} stroke={INK} strokeWidth="2" />
         <path d="M300 192 l10 -70 l10 70 M303 172 h14 M306 150 h8 M300 192 l20 -40 M320 192 l-20 -40" stroke={INK} strokeWidth="1.6" fill="none" />
         <circle cx="310" cy="120" r="3" fill="#D7261E" className="blink" />
-        <path d="M176 210 q40 10 80 0" stroke={INK} strokeWidth="1" fill="none" />
-        {[188, 206, 226, 242].map((x, i) => (
-          <rect key={x} x={x} y={209 + (i % 2) * 2} width="9" height="12" fill={["#F4B400", "#13804F", "#F5E9CF", "#0E8A86"][i]} stroke={INK} strokeWidth="1" />
-        ))}
+      </g>
+    </svg>
+  );
+}
+
+/** Three kites on their strings, drawn on their own so the page can keep them in open sky beside the title. */
+export function Kites() {
+  return (
+    <svg viewBox="0 0 200 220" width="100%" height="100%" aria-hidden="true" style={{ display: "block", overflow: "visible" }}>
+      <g className="kite" style={{ transformOrigin: "60px 60px" }}>
+        <path d="M60 36 l18 24 l-18 24 l-18 -24z" fill="#D7261E" stroke={INK} strokeWidth="2.5" />
+        <path d="M60 36 v48 M42 60 h36" stroke={INK} strokeWidth="1.5" />
+        <path d="M60 84 l-6 10 h12z" fill="#13804F" stroke={INK} strokeWidth="1.5" />
+        <path d="M60 60 q-10 80 20 160" stroke={INK} strokeWidth="1" fill="none" opacity=".6" />
+      </g>
+      <g className="kite k2" style={{ transformOrigin: "140px 30px" }}>
+        <path d="M140 14 l12 16 l-12 16 l-12 -16z" fill="#0E8A86" stroke={INK} strokeWidth="2" />
+        <path d="M140 14 v32" stroke={INK} strokeWidth="1.2" />
+        <path d="M140 30 q20 90 -10 190" stroke={INK} strokeWidth="1" fill="none" opacity=".5" />
+      </g>
+      <g className="kite k3" style={{ transformOrigin: "170px 110px" }}>
+        <path d="M170 92 l15 18 l-15 18 l-15 -18z" fill="#F5E9CF" stroke={INK} strokeWidth="2.2" />
+        <path d="M170 92 l15 18 l-15 18z" fill="#E2207B" />
+        <path d="M170 110 q16 60 24 110" stroke={INK} strokeWidth="1" fill="none" opacity=".5" />
       </g>
     </svg>
   );

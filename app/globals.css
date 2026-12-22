@@ -173,6 +173,9 @@ input.tog:focus-visible { outline: 2px solid var(--haldi); outline-offset: 2px; 
 .lane-sky { position: absolute; inset: 0; }
 .lane-sky svg { display: block; }
 .lane-bulbs { position: relative; z-index: 2; }
+/* the kites keep to the open sky on the right; where the words fill the width there is no room, so they stay home */
+.lane-kites { position: absolute; z-index: 1; top: 56px; right: max(16px, calc(50% - 530px)); width: min(26vw, 230px); aspect-ratio: 200 / 220; pointer-events: none; }
+@media (max-width: 899px) { .lane-kites { display: none; } }
 .lane-title { position: relative; z-index: 2; padding-top: 4px; padding-bottom: 150px; }
 .lane-strip { display: inline-block; margin: 0; padding: 2px 12px 3px; font-weight: 700; font-size: clamp(20px, 5.4vw, 28px); line-height: 1.25; color: var(--ink); background: #F5E9CF; border: 2.5px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); transform: rotate(-.8deg); }
 .lane-strip.small { font-size: 17px; padding: 0 8px; margin-bottom: 6px; transform: rotate(1.2deg); box-shadow: 3px 3px 0 var(--ink); }

@@ -12,13 +12,13 @@ const mono = Space_Mono({ weight: ["400", "700"], subsets: ["latin"], variable: 
 const ENV_SITE = process.env.NEXT_PUBLIC_SITE_URL;
 const PROD_HOST = process.env.VERCEL_PROJECT_PRODUCTION_URL;
 const SITE = ENV_SITE && ENV_SITE.startsWith("https://") ? ENV_SITE : PROD_HOST ? `https://${PROD_HOST}` : "https://gullak-dukaan.vercel.app";
-const DESCRIPTION = "Scan the QR at a tapri, open the matchbox, play a sealed 10-second game, and keep the coupon in a clay gullak on your phone.";
+const DESCRIPTION = "Scan-and-win coupons for small shops. Customers scan your QR, play a 10-second game and show the coupon at the counter.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
-  title: "Gullak: dukaan ka khel, counter ka thappa",
+  title: "Gullak: scan-and-win coupons for small shops",
   description: DESCRIPTION,
-  openGraph: { type: "website", siteName: "Gullak", title: "Gullak: dukaan ka khel, counter ka thappa", description: DESCRIPTION, images: [{ url: "/og", width: 1200, height: 630, alt: "Gullak: a clay gullak under a string of bulbs" }] },
+  openGraph: { type: "website", siteName: "Gullak", title: "Gullak: scan-and-win coupons for small shops", description: DESCRIPTION, images: [{ url: "/og", width: 1200, height: 630, alt: "Gullak: a clay gullak under a string of bulbs" }] },
   twitter: { card: "summary_large_image" },
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#D7261E" };
