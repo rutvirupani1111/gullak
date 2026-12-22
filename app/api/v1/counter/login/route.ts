@@ -4,6 +4,7 @@ import { withShop } from "@/lib/db";
 import { ipKey, scryptVerify } from "@/lib/crypto";
 import { device, knownCounter, markCounter, startStaffSession } from "@/lib/session";
 import { shopBySlug, takeToken, peekTokens, logAbuse } from "@/lib/server/game";
+import { pinLookup } from "@/lib/server/shop";
 
 // Wrong PINs slow down only the phone or network that typed them. There is no shop-wide lock:
 // a stranger guessing at a shop's public web name can never stop that shop's own staff from logging in.
@@ -43,9 +44,9 @@ export const POST = route(async (req) => {
   }
   if ((await takeToken("pin:" + ip, 20, 20 / 3600)) < 0) return fail(429, "rate_limited", "Bahut koshish ho gayi. Ek ghante baad.", "Too many tries. Wait an hour.");
 
-  const staff = await withShop(shop.id, (q) => q.query("select id, name, pin_hash from staff where shop_id = $1 and active", [shop.id]));
-  for (const s of staff) {
-    if (!scryptVerify(b.pin, s.pin_hash)) continue;
+  // the PIN's keyed lookup finds the one staff member it can belong to, so a guess costs one hash check at most
+  const s = await withShop(shop.id, (q) => q.one("select id, name, pin_hash from staff where shop_id = $1 and pin_lookup = $2 and active", [shop.id, pinLookup(shop.id, b.pin)]));
+  if (s && scryptVerify(b.pin, s.pin_hash)) {
     await startStaffSession(s.id, shop.id);
     await markCounter(shop.id);
     return ok({ name: s.name, shop: { slug: shop.slug, name: shop.name } });

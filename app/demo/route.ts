@@ -31,7 +31,7 @@ export const POST = route(async (req) => {
   // a ceiling for the whole site, so nobody can fill the database with sandboxes from many addresses
   if ((await takeToken("demo:all", 120, 120 / 3600)) < 0) return busy();
   const live = await admin((q) => q.one<{ n: number }>("select count(*)::int n from shops where is_demo and sandbox_expires_at > now()"));
-  if ((live?.n ?? 0) >= 500) return busy();
+  if ((live?.n ?? 0) >= 200) return busy();
   const shop = await buildDemo("demo-" + randomSlugTail(), true);
   await setDemoCookie(shop.id);
   return NextResponse.redirect(new URL(`/dukaan/${shop.slug}`, req.url), 303);

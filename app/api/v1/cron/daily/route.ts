@@ -39,6 +39,20 @@ export const GET = route(async (req) => {
   await step("pow_nonces", chunked("delete from pow_nonces where nonce in (select nonce from pow_nonces where used_at < now() - interval '1 day' limit 2000 for update skip locked) returning nonce"));
   await step("transfers", chunked("delete from device_transfers where token_hash in (select token_hash from device_transfers where expires_at < now() limit 2000 for update skip locked) returning token_hash"));
   await step("abuse", chunked("delete from abuse_log where id in (select id from abuse_log where created_at < now() - interval '90 days' limit 2000 for update skip locked) returning id"));
+  await step("sessions", async () =>
+    (await admin((q) => q.query("delete from owner_sessions where expires_at < now() - interval '1 day' returning id"))).length +
+    (await admin((q) => q.query("delete from staff_sessions where expires_at < now() - interval '1 day' returning id"))).length,
+  );
+  await step("old_slips", async () =>
+    (await admin((q) => q.query("delete from gift_slips where expires_at < now() - interval '30 days' returning id"))).length +
+    (await admin((q) => q.query("delete from comeback_tokens where expires_at < now() - interval '30 days' returning id"))).length,
+  );
+  // raw events already counted into the hourly table and older than 90 days are not read by anything any more
+  await step("old_events", chunked(
+    `delete from events where (id, created_at) in (
+       select e.id, e.created_at from events e join shops s on s.id = e.shop_id
+        where e.created_at < s.stats_watermark and e.created_at < now() - interval '90 days' limit 2000) returning id`,
+  ));
   // Monthly event partitions are made by the owner role in migrations; anything outside them lands in events_default.
   await step("ended", async () => (await admin((q) => q.query("update campaigns set status = 'ended' where status in ('live','paused') and ends_at < now() returning id"))).length);
   // The public demo shop on the landing page is rebuilt fresh each day, in one transaction: if the new one
