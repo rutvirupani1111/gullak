@@ -221,10 +221,11 @@ function DayPage({ day, date, fresh, onBack }: { day?: Day; date: string; fresh?
         {steps.map(([l, n], i) => (
           <div key={l} style={{ display: "grid", gridTemplateColumns: "minmax(84px, 112px) 1fr auto", alignItems: "center", gap: 8 }}>
             <span style={{ fontWeight: 700, fontSize: 14 }}>{l}</span>
-            <svg viewBox="0 0 200 12" width="100%" height="12" preserveAspectRatio="none" aria-hidden="true">
-              <rect x="0" y="3" width={Math.max(2, 190 * (n / top))} height="6" fill="#E2CDA2" stroke="#1C1210" strokeWidth="1" />
-              <ellipse cx={Math.max(4, 190 * (n / top))} cy="6" rx="5" ry="5.5" fill="#D7261E" stroke="#1C1210" strokeWidth="1" />
-            </svg>
+            {/* a plain bar with a round bead at its end: drawn in boxes, so the bead stays round at any width */}
+            <div aria-hidden="true" style={{ position: "relative", height: 12, marginRight: 6 }}>
+              <div style={{ position: "absolute", left: 0, top: 3, height: 6, width: `${Math.max(1, 95 * (n / top))}%`, background: "#E2CDA2", border: "1px solid #1C1210", boxSizing: "border-box" }} />
+              <div style={{ position: "absolute", top: 0, left: `calc(${Math.max(2, 95 * (n / top))}% - 6px)`, width: 12, height: 12, borderRadius: "50%", background: "#D7261E", border: "1px solid #1C1210", boxSizing: "border-box" }} />
+            </div>
             <span className="f-mono" style={{ fontWeight: 700, minWidth: 64, textAlign: "right" }}>{n}{i > 0 && steps[i - 1][1] ? <small style={{ fontWeight: 400 }}> {Math.round((n / steps[i - 1][1]) * 100)}%</small> : null}</span>
           </div>
         ))}
@@ -243,11 +244,12 @@ function Table({ d }: { d: S }) {
     <div style={{ overflowX: "auto", marginTop: 18 }}>
       <table style={{ borderCollapse: "collapse", width: "100%", minWidth: 520, background: "#FBF4E2", border: "2px solid var(--ink)" }}>
         <thead><tr>{["Day", "Scans", "Saw prizes", "Plays", "Coupons won", "Given", "Cost"].map((h) => <th key={h} style={{ textAlign: "left", padding: 8, borderBottom: "2px solid var(--ink)", fontSize: 14 }}>{h}</th>)}</tr></thead>
+        {/* every cell has the same padding as its heading, so each number sits right under its column name */}
         <tbody>
-          <tr style={{ fontWeight: 800, background: "#F4E1B0" }}><td style={{ padding: 8 }}>Total</td><td>{d.totals.scans}</td><td>{d.totals.opens}</td><td>{d.totals.plays}</td><td>{coupons(d.totals)}</td><td>{d.totals.redemptions}</td><td>{rupees(d.totals.paise)}</td></tr>
+          <tr style={{ fontWeight: 800, background: "#F4E1B0" }}>{["Total", d.totals.scans, d.totals.opens, d.totals.plays, coupons(d.totals), d.totals.redemptions, rupees(d.totals.paise)].map((v, i) => <td key={i} style={{ padding: 8 }}>{v}</td>)}</tr>
           {rows.map((r) => (
             <tr key={r.day} className="f-mono" style={{ borderTop: "1px solid #C9B88F" }}>
-              <td style={{ padding: 8 }}>{fmt(r.day)}</td><td>{r.scans}</td><td>{r.opens}</td><td>{r.plays}</td><td>{coupons(r)}</td><td>{r.redemptions}</td><td>{rupees(r.paise)}</td>
+              {[fmt(r.day), r.scans, r.opens, r.plays, coupons(r), r.redemptions, rupees(r.paise)].map((v, i) => <td key={i} style={{ padding: 8 }}>{v}</td>)}
             </tr>
           ))}
         </tbody>

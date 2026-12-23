@@ -114,7 +114,8 @@ export default function Settings({ d }: { d: { shop: Shop; keys: Key[] } }) {
 
       <aside style={{ position: "sticky", top: 70 }}>
         <div style={{ width: 300, maxWidth: "100%", margin: "0 auto", border: "10px solid var(--ink)", borderRadius: 26, background: "#2A1A12", padding: 14, boxSizing: "border-box" }}>
-          <p className="f-display truck" style={{ textAlign: "center", fontSize: 26, color: p.a, ["--sh" as string]: p.b, margin: "4px 0 10px", lineHeight: 1, overflowWrap: "anywhere" }}>{s.name_local || s.name}</p>
+          {/* the name the customer page opens with; the Hindi name shows when a customer switches to Hindi */}
+          <p className="f-display truck" style={{ textAlign: "center", fontSize: 26, color: p.a, ["--sh" as string]: p.b, margin: "4px 0 10px", lineHeight: 1, overflowWrap: "anywhere" }}>{s.name}</p>
           <div style={{ aspectRatio: "5/3", border: "3px solid var(--ink)", background: p.b, position: "relative", boxShadow: "5px 6px 0 #000" }}>
             <Label palette={s.palette} initial={s.initial} seed={s.slug} title={s.initial} style={{ position: "absolute", inset: "9% 7% 9% 13%" }} />
           </div>

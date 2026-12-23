@@ -97,7 +97,7 @@ export function HooksSkeleton() {
 }
 
 /** A watchman's ruled register, still blank. Also used for settings, which is a ledger of the shop's own details. */
-export function RegisterSkeleton({ label = "Register khul raha hai" }: { label?: string }) {
+export function RegisterSkeleton({ label = "Loading activity" }: { label?: string }) {
   return (
     <main className="wrap" aria-busy="true" aria-label={label} style={{ padding: "18px 16px 80px" }}>
       {bar("44%", 40)}

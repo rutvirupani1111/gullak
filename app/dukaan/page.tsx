@@ -17,7 +17,7 @@ export default async function Page() {
         {shops.map((s) => (
           <a key={s.slug} href={`/dukaan/${s.slug}`} className="paper" style={{ padding: 10, textDecoration: "none", color: "var(--ink)" }}>
             <Label palette={s.palette} initial={s.initial} seed={s.slug} title={s.initial} style={{ aspectRatio: "180/110" }} />
-            <b style={{ display: "block", marginTop: 8 }}>{s.name}</b><span>{s.city}</span>
+            <b style={{ display: "block", marginTop: 8, overflowWrap: "anywhere" }}>{s.name}</b><span>{s.city}</span>
           </a>
         ))}
         <a href="/dukaan/setup" className="plate ghost" style={{ minHeight: 120 }}>+ Add a shop</a>

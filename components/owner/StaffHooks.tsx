@@ -63,7 +63,7 @@ export default function StaffHooks({ shopId, slug, initial }: { shopId: string; 
                 <button className="plate small ghost" onClick={() => toggle(s)}>{s.active ? "Remove" : "Add back"}</button>
               </div>
               {pinFor === s.id && (
-                <form style={{ display: "flex", gap: 6, marginTop: 8 }} onSubmit={async (e) => {
+                <form style={{ display: "flex", gap: 6, marginTop: 8, flexWrap: "wrap", justifyContent: "center" }} onSubmit={async (e) => {
                   e.preventDefault();
                   const r = await api(`/api/v1/staff/${s.id}`, "PATCH", { pin: newPin });
                   if (!r.ok) return flash(r.d.message_en || r.d.message_hi);

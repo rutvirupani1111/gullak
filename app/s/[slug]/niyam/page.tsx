@@ -24,7 +24,7 @@ export default async function Rules({ params }: { params: Promise<{ slug: string
     <main style={{ minHeight: "100dvh", padding: "24px 16px", background: "var(--tin)" }}>
       <article className="paper" style={{ maxWidth: 680, margin: "0 auto", padding: "22px 20px", transform: "rotate(-.4deg)" }}>
         <p className="f-chalk" style={{ margin: 0 }}>Suchna / Official rules</p>
-        <h1 className="f-display" style={{ fontSize: 34, margin: "4px 0 6px", color: "var(--press-red)" }}>{shop.name}</h1>
+        <h1 className="f-display" style={{ fontSize: 34, margin: "4px 0 6px", color: "var(--press-red)", overflowWrap: "anywhere" }}>{shop.name}</h1>
         <p style={{ margin: 0 }}>Aayojak / Organiser: {shop.name}, {shop.address}, {shop.city}</p>
         {shop.is_demo && <p style={{ fontWeight: 800 }}>Demo dukaan: yeh asli dukaan nahi hai.</p>}
         {!d ? <p>Abhi koi khel nahi chal raha. / No game is running right now.</p> : (
@@ -68,12 +68,13 @@ export default async function Rules({ params }: { params: Promise<{ slug: string
               </>
             )}
             <p>Jab koi inaam khatam ho jaata hai, baaki inaamon ke odds unke wazan ke hisaab se barabar badh jaate hain. When a prize runs out, the remaining odds are recomputed in proportion to the other prizes' weights.</p>
-            <p>Coupon {d.prizes[0]?.expiry_days ?? 7} din mein khatam hota hai, ek baar counter par thappa lagta hai. Coupons expire after the stated days and are stamped once at the counter.</p>
+            <p>Coupon {d.prizes[0]?.expiry_days ?? 7} din tak chalta hai aur counter par ek hi baar diya jaata hai. A coupon is valid for {d.prizes[0]?.expiry_days ?? 7} days and can be used once at the counter.</p>
           </>
         )}
         <h3 className="f-serif">Data</h3>
-        <p>Hum aapka naam ya number nahi maangte. Phone number sirf tab, jab aap khud gullak mein &quot;Yaad dilaayein&quot; chunein. Gullak kholkar &quot;Mera data hatao&quot; se kabhi bhi hata sakte hain. IP address kabhi seedha save nahi hota.</p>
-        <p><a href={`/s/${slug}`} className="plate small">Wapas dukaan par</a></p>
+        <p>Hum aapka naam ya number nahi maangte. Phone number sirf tab, jab aap khud gullak mein WhatsApp reminder chunein. Gullak kholkar &quot;Mera data hatao&quot; se kabhi bhi hata sakte hain. IP address kabhi seedha save nahi hota.</p>
+        <p>We do not ask for your name or number. A phone number is kept only if you choose WhatsApp reminders in your gullak, and &quot;Delete my data&quot; there removes it any time. IP addresses are never stored as they are.</p>
+        <p><a href={`/s/${slug}`} className="plate small">Back to the shop / Wapas dukaan par</a></p>
       </article>
     </main>
   );

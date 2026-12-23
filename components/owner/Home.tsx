@@ -97,7 +97,8 @@ export default function Home({ d }: { d: D }) {
         <div className="wrap" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))", gap: 20, alignItems: "end" }}>
           <div>
             {/* a long name stays on two lines at a smaller size, so the buttons and today's numbers stay in view */}
-            <h1 className="f-display truck clamp2" style={{ fontSize: (d.shop.name_local || d.shop.name).length > 22 ? "clamp(28px, 6vw, 40px)" : "clamp(34px, 8vw, 54px)", color: p.a, ["--sh" as string]: p.b, margin: "0 0 6px", lineHeight: 1.05 }}>{d.shop.name_local || d.shop.name}</h1>
+            {/* the same name as the menu bar above and the customer page, so the shop has one name on every screen */}
+            <h1 className="f-display truck clamp2" style={{ fontSize: d.shop.name.length > 22 ? "clamp(28px, 6vw, 40px)" : "clamp(34px, 8vw, 54px)", color: p.a, ["--sh" as string]: p.b, margin: "0 0 6px", lineHeight: 1.05 }}>{d.shop.name}</h1>
             <p className="wrap-any" style={{ margin: 0 }}>{d.shop.address}, {d.shop.city}</p>
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 14 }}>
               <a className="plate" href={`/s/${slug}`}>Customer view</a>

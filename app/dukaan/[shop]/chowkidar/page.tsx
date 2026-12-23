@@ -1,5 +1,6 @@
 import { ownerShop } from "@/lib/session";
 import { withShop } from "@/lib/db";
+import { formatCode } from "@/lib/code";
 const REASON: Record<string, string> = { already_played: "Tried to play a second time", subnet_velocity: "Too many plays from one network", pow_invalid: "Fake request", nonce_reused: "Old request sent again", live_qr_missing: "Played without the Live QR", staff_pin_lock: "Wrong PIN 5 times", staff_pin_backoff: "Wrong PIN 5 times from one phone", staff_pin_shop_limit: "Many wrong PINs from new phones, held back for a while", geofence: "Too far from the shop", redeem_rate_unusual: "Staff gave more prizes than usual" };
 export default async function Page({ params }: { params: Promise<{ shop: string }> }) {
   const s = await ownerShop((await params).shop);
@@ -26,7 +27,7 @@ export default async function Page({ params }: { params: Promise<{ shop: string 
           <h2 className="f-serif" style={{ margin: 0, padding: "10px 14px", borderBottom: "2px solid var(--press-red)" }}>Prizes given</h2>
           <div className="ledger" style={{ padding: "0 14px 8px" }}>
             {d.red.length === 0 && <p>No prizes given yet. The first coupon marked as given at the counter shows here.</p>}
-            {d.red.map((r, i) => <div key={i} style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap", textDecoration: r.undone_at ? "line-through" : undefined }}><span className="f-mono">{r.code}</span><span>{r.label_hi}</span><span>{r.staff_name}{r.undone_at ? " (undone)" : ""}</span><span className="f-mono" style={{ fontSize: 13 }}>{f(r.created_at)}</span></div>)}
+            {d.red.map((r, i) => <div key={i} style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap", textDecoration: r.undone_at ? "line-through" : undefined }}><span className="f-mono">{formatCode(r.code)}</span><span>{r.label_hi}</span><span>{r.staff_name}{r.undone_at ? " (undone)" : ""}</span><span className="f-mono" style={{ fontSize: 13 }}>{f(r.created_at)}</span></div>)}
           </div>
         </section>
       </div>

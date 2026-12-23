@@ -13,7 +13,7 @@ const T = {
   back: { hi: "वापस", hinglish: "Wapas", en: "Back" },
   title: { hi: "मेरी गुल्लक", hinglish: "Meri gullak", en: "My gullak" },
   sub: { hi: "आपके जीते हुए कूपन", hinglish: "Aapke jeete hue coupon", en: "The coupons you have won" },
-  offline: { hi: "ऑफ़लाइन: कूपन दिखा सकते हो। काउंटर पर ठप्पा नेटवर्क आने पर लगेगा।", hinglish: "Offline: coupon dikha sakte ho. Counter par thappa network aane par lagega.", en: "Offline: you can show a coupon. Staff can mark it as given once the network is back." },
+  offline: { hi: "ऑफ़लाइन: कूपन दिखा सकते हो। स्टाफ नेटवर्क आने पर दे पाएँगे।", hinglish: "Offline: coupon dikha sakte ho. Staff network aane par de payenge.", en: "Offline: you can show a coupon. Staff can mark it as given once the network is back." },
   emptyT: { hi: "अभी कोई कूपन नहीं", hinglish: "Abhi koi coupon nahi", en: "No coupons yet" },
   emptyB: { hi: "किसी दुकान का QR स्कैन करो और खेलो। जीता हुआ कूपन यहाँ आएगा।", hinglish: "Kisi dukaan ka QR scan karo aur khelo. Jeeta hua coupon yahan aayega.", en: "Scan a shop's QR and play. A coupon you win shows up here." },
   demo: { hi: "डेमो दुकान पर खेलो", hinglish: "Demo dukaan par khelo", en: "Play at the demo shop" },
@@ -31,7 +31,18 @@ const T = {
   move: { hi: "नया फ़ोन? गुल्लक नए फ़ोन में ले जाओ", hinglish: "Naya phone? Gullak naye phone mein le jao", en: "New phone? Move your gullak to it" },
   net: { hi: "नेटवर्क नहीं मिला। कुछ नहीं हटा। दोबारा कोशिश करो।", hinglish: "Network nahi mila. Kuch nahi hata. Dobara try karo.", en: "No network. Nothing was deleted. Try again." },
   none: { hi: "आपका कोई नंबर सेव नहीं था।", hinglish: "Aapka koi number save nahi tha.", en: "No number of yours was saved." },
+  name: { hi: "नाम (ज़रूरी नहीं)", hinglish: "Naam (zaroori nahi)", en: "Name (optional)" },
+  mobile: { hi: "मोबाइल (+91)", hinglish: "Mobile (+91)", en: "Mobile (+91)" },
+  badPhone: { hi: "6 से 9 से शुरू होने वाला 10 अंकों का मोबाइल नंबर डालो।", hinglish: "10 ankon ka mobile number daalo (6 se 9 se shuru).", en: "Enter a 10-digit mobile number starting with 6 to 9." },
+  tick: { hi: "हाँ कहने के लिए डिब्बे पर टिक करो।", hinglish: "Haan kehne ke liye dabba tick karo.", en: "Tick the box to say yes." },
+  notSaved: { hi: "सेव नहीं हुआ। दोबारा कोशिश करो।", hinglish: "Save nahi hua. Dobara try karo.", en: "Not saved. Try again." },
+  yesRemind: { hi: "हाँ, याद दिलाओ", hinglish: "Haan, yaad dilao", en: "Yes, remind me" },
 };
+/** The button that opens the reminder form for one shop: says what it does and for which shop. */
+const remindFor = (name: string, lang: Lang) => (lang === "en" ? `WhatsApp reminders from ${name}` : lang === "hi" ? `${name} से WhatsApp पर याद दिलाएँ` : `${name} se WhatsApp reminder`);
+/** What the form says once the number is saved, and after "Delete my data". */
+const savedMsg = (name: string, lang: Lang) => (lang === "en" ? `${name} will remind you on WhatsApp. Stop any time with "Delete my data".` : lang === "hi" ? `${name} आपको WhatsApp पर याद दिलाएगा। "मेरा डेटा हटाओ" से कभी भी बंद करो।` : `${name} aapko WhatsApp par yaad dilayega. "Mera data hatao" se kabhi bhi band.`);
+const removedMsg = (n: number, lang: Lang) => (lang === "en" ? `Done. Your number was removed from ${n} ${n === 1 ? "shop" : "shops"}.` : lang === "hi" ? `हटा दिया। ${n} दुकान से आपका नंबर मिटा दिया गया।` : `Hata diya. ${n} dukaan se aapka number mita diya gaya.`);
 
 function leftText(iso: string, now: number, lang: Lang) {
   const ms = new Date(iso).getTime() - now;
@@ -145,7 +156,7 @@ export default function Wallet({ initial }: { initial: WalletCoupon[] }) {
         {shops.length > 0 && (
           <div style={{ marginTop: 30, display: "flex", flexWrap: "wrap", gap: 10, justifyContent: "center" }}>
             {shops.map((s) => (
-              <button key={s.slug} className="plate small ghost" onClick={() => setSheet(s.slug)}>{t("remind")} {s.name}</button>
+              <button key={s.slug} className="plate small ghost wrap-any" onClick={() => setSheet(s.slug)}>{remindFor(s.name, lang)}</button>
             ))}
             {!forgetAsk ? (
               <button className="plate small ghost" onClick={() => setForgetAsk(true)}>{t("forget")}</button>
@@ -157,7 +168,7 @@ export default function Wallet({ initial }: { initial: WalletCoupon[] }) {
                   try {
                     const r = await fetch("/api/v1/wallet/forget", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
                     const d = await r.json();
-                    setMsg(d.removed ? (lang === "en" ? `Done. Your number was removed from ${d.removed} ${d.removed === 1 ? "shop" : "shops"}.` : `Hata diya. ${d.removed} dukaan se aapka number mita diya gaya.`) : t("none"));
+                    setMsg(d.removed ? removedMsg(d.removed, lang) : t("none"));
                   } catch {
                     setMsg(t("net"));
                   }
@@ -186,6 +197,8 @@ function Inland({ shop, lang, onClose }: { shop: { slug: string; name: string };
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const en = lang === "en";
+  const t = (k: keyof typeof T) => T[k][lang];
+  // the consent wording exists in English and Hinglish; a Hindi screen shows the Hinglish one
   const consentLang = en ? "en" : "hinglish";
   const text = consentText(shop.name, consentLang);
   return (
@@ -193,25 +206,25 @@ function Inland({ shop, lang, onClose }: { shop: { slug: string; name: string };
       <form onClick={(e) => e.stopPropagation()} onSubmit={async (e) => {
         e.preventDefault();
         setErr(null);
-        if (!/^[6-9][0-9]{9}$/.test(phone)) return setErr(en ? "Enter a 10-digit mobile number starting with 6 to 9." : "10 ankon ka mobile number daalo (6 se 9 se shuru).");
-        if (!agree) return setErr(en ? "Tick the box to say yes." : "Haan kehne ke liye dabba tick karo.");
+        if (!/^[6-9][0-9]{9}$/.test(phone)) return setErr(t("badPhone"));
+        if (!agree) return setErr(t("tick"));
         setBusy(true);
         const r = await fetch("/api/v1/wallet/opt-in", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ shopSlug: shop.slug, phone, firstName: name || undefined, consent: { version: CONSENT_VERSION, lang: consentLang, checked: true } }) });
         setBusy(false);
-        if (!r.ok) { const d = await r.json().catch(() => ({})); return setErr((en ? d.message_en : d.message_hi) || (en ? "Not saved. Try again." : "Save nahi hua. Dobara try karo.")); }
-        onClose(en ? `${shop.name} will remind you on WhatsApp. Stop any time with "Delete my data".` : `${shop.name} aapko WhatsApp par yaad dilayega. "Mera data hatao" se kabhi bhi band.`);
+        if (!r.ok) { const d = await r.json().catch(() => ({})); return setErr((en ? d.message_en : d.message_hi) || t("notSaved")); }
+        onClose(savedMsg(shop.name, lang));
       }}
         style={{ background: "#F5E9CF", border: "3px solid var(--ink)", borderBottom: 0, padding: "18px 16px 26px", maxWidth: 520, width: "100%", margin: "0 auto", boxSizing: "border-box", animation: "rise .45s var(--spring-soft)" }}>
         <p style={{ fontSize: 22, fontWeight: 800, margin: "0 0 2px" }}>{T.remind[lang]}</p>
-        <p style={{ margin: "0 0 12px", fontSize: 15 }}>{shop.name}</p>
-        <label className="field">{en ? "Name (optional)" : "Naam (zaroori nahi)"}<input value={name} onChange={(e) => setName(e.target.value)} maxLength={30} autoComplete="given-name" /></label>
-        <label className="field" style={{ marginTop: 10 }}>Mobile (+91)<input value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))} inputMode="numeric" autoComplete="tel-national" /></label>
+        <p className="wrap-any" style={{ margin: "0 0 12px", fontSize: 15 }}>{shop.name}</p>
+        <label className="field">{t("name")}<input value={name} onChange={(e) => setName(e.target.value)} maxLength={30} autoComplete="given-name" /></label>
+        <label className="field" style={{ marginTop: 10 }}>{t("mobile")}<input value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))} inputMode="numeric" autoComplete="tel-national" /></label>
         <label style={{ display: "flex", gap: 10, marginTop: 12, alignItems: "flex-start", fontSize: 14 }}>
           <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} style={{ width: 24, height: 24, flex: "none" }} /> {text}
         </label>
         {err && <p role="alert" style={{ color: "var(--press-red)", fontWeight: 700 }}>{err}</p>}
         <div style={{ display: "flex", gap: 10, marginTop: 14 }}>
-          <button className="plate red" disabled={busy}>{busy ? "..." : en ? "Yes, remind me" : "Haan, bhejo"}</button>
+          <button className="plate red" disabled={busy}>{busy ? "..." : t("yesRemind")}</button>
           <button type="button" className="plate ghost" onClick={() => onClose()}>{T.no[lang]}</button>
         </div>
       </form>

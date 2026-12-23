@@ -111,26 +111,29 @@ export function GullakArt({ size = 120, className = "", style }: { size?: number
   );
 }
 
-/** Bulb string. Each glow is a separate layer whose opacity animates, never a filter. */
+/** Bulb string. Each glow is a separate layer whose opacity animates, never a filter.
+ *  The wire stretches with the width; every bulb is its own fixed-size drawing hung on it, so the bulbs stay round on a wide screen. */
 export function Bulbs({ n = 12, lit, stagger = 60, delay = 200, className = "" }: { n?: number; lit: boolean; stagger?: number; delay?: number; className?: string }) {
-  const w = 360;
   return (
-    <svg viewBox={`0 0 ${w} 46`} width="100%" height="46" className={className} aria-hidden="true" preserveAspectRatio="none">
-      <path d={`M0 6 Q ${w / 2} 40 ${w} 6`} stroke="#1C1210" strokeWidth="2" fill="none" />
+    <div className={className} aria-hidden="true" style={{ position: "relative", height: 46 }}>
+      <svg viewBox="0 0 360 46" width="100%" height="46" preserveAspectRatio="none" style={{ position: "absolute", inset: 0, display: "block" }}>
+        <path d="M0 6 Q 180 40 360 6" stroke="#1C1210" strokeWidth="2" fill="none" vectorEffect="non-scaling-stroke" />
+      </svg>
       {Array.from({ length: n }, (_, i) => {
         const t = (i + 0.5) / n;
-        const x = t * w;
-        const y = 6 + 34 * 4 * t * (1 - t) * 0.5 + 6;
+        // the wire's height at this point (its x runs straight across, so t is also the share of the width)
+        const wire = 6 + 68 * t * (1 - t);
         const col = ["#F4B400", "#D7261E", "#13804F", "#E2207B"][i % 4];
         return (
-          <g key={i}>
-            <circle cx={x} cy={y + 6} r="13" fill="#FFE6A0" style={{ opacity: lit ? 0.85 : 0.08, transition: `opacity 260ms ease ${delay + i * stagger}ms` }} />
-            <path d={`M${x - 2} ${y - 2}h4v4h-4z`} fill="#1C1210" />
-            <ellipse cx={x} cy={y + 7} rx="5" ry="7" fill={col} stroke="#1C1210" strokeWidth="1.5" style={{ opacity: lit ? 1 : 0.45, transition: `opacity 200ms ease ${delay + i * stagger}ms` }} />
-          </g>
+          <svg key={i} viewBox="-13 -7 26 26" width="26" height="26" style={{ position: "absolute", left: `calc(${(t * 100).toFixed(3)}% - 13px)`, top: Math.round(wire - 1), overflow: "visible" }}>
+            <circle cx="0" cy="6" r="13" fill="#FFE6A0" style={{ opacity: lit ? 0.85 : 0.08, transition: `opacity 260ms ease ${delay + i * stagger}ms` }} />
+            <path d="M0 -6v4" stroke="#1C1210" strokeWidth="1.5" />
+            <path d="M-2 -2h4v4h-4z" fill="#1C1210" />
+            <ellipse cx="0" cy="7" rx="5" ry="7" fill={col} stroke="#1C1210" strokeWidth="1.5" style={{ opacity: lit ? 1 : 0.45, transition: `opacity 200ms ease ${delay + i * stagger}ms` }} />
+          </svg>
         );
       })}
-    </svg>
+    </div>
   );
 }
 

@@ -59,6 +59,7 @@ const T = {
   geoNo: { hi: "जगह नहीं मिली। फ़ोन में location चालू करके दुकान पर दोबारा खेलो दबाओ।", hinglish: "Jagah nahi mili. Phone mein location on karke dukaan par dobara Khelo dabao.", en: "Could not get your location. Turn location on and press Play again at the shop." },
   geoWait: { hi: "जगह देख रहे हैं...", hinglish: "Jagah dekh rahe hain...", en: "Checking where you are..." },
   langPick: { hi: "भाषा", hinglish: "Bhasha", en: "Language" },
+  noGame: { hi: "आज बोर्ड पर कोई खेल नहीं है।", hinglish: "Aaj board par koi khel nahi.", en: "No game on the board today." },
 };
 
 async function solvePow(nonce: string, bits: number, signal: { stop: boolean }): Promise<string> {
@@ -338,7 +339,8 @@ export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?
       )}
       {/* a regular standing at the counter reaches the live coupon in one tap */}
       {pinned && phase !== "done" && <><PinnedRibbon id={pinned.id} expiresAt={pinned.expiresAt} label={t("show")} lang={lang} /><div aria-hidden="true" style={{ height: 47 }} /></>}
-      <header className="wrap" style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", paddingTop: 10, paddingBottom: 6 }}>
+      {/* the language switch sits over the same column as the board, not at the far edge of a wide screen */}
+      <header className="wrap" style={{ maxWidth: 552, display: "flex", alignItems: "center", justifyContent: "flex-end", paddingTop: 10, paddingBottom: 6 }}>
         <div role="group" aria-label={t("langPick")} style={{ display: "flex", gap: 8 }}>
           {LANGS.map(([l, label]) => (
             <button key={l} className={"plate small " + (lang === l ? "" : "ghost")} aria-pressed={lang === l} onClick={() => { setLang(l); try { localStorage.setItem("gk.lang", l); } catch {} }}>
@@ -362,7 +364,7 @@ export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?
           <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) clamp(96px, 30vw, 128px)", gap: 10, alignItems: "end", marginTop: 14 }}>
             <div className="chalkboard" style={{ padding: "12px 14px", minHeight: 210, minWidth: 0, animation: "rise .5s var(--spring-soft) both" }}>
               <div className="f-chalk" style={{ fontSize: 22, borderBottom: "1px dashed rgba(237,230,211,.5)", marginBottom: 6 }}>{t("prizes")}</div>
-              {ready && ready.prizes.length === 0 && <p className="f-chalk" style={{ fontSize: 19, opacity: 0.85, margin: "10px 0" }}>{lang === "en" ? "No game on the board today." : "Aaj board par koi khel nahi."}</p>}
+              {ready && ready.prizes.length === 0 && <p className="f-chalk" style={{ fontSize: 19, opacity: 0.85, margin: "10px 0" }}>{t("noGame")}</p>}
               {!ready && Array.from({ length: 4 }, (_, i) => <div key={i} className="skel" style={{ height: 18, margin: "10px 0", width: `${80 - i * 12}%`, background: "rgba(237,230,211,.18)" }} />)}
               {ready?.prizes.map((pz, i) => (
                 <div key={pz.id} className="f-chalk" style={{ padding: "4px 0", opacity: pz.remaining === 0 ? 0.4 : 1, animation: `rise .4s var(--spring-soft) ${120 + i * 70}ms both` }}>
@@ -439,7 +441,7 @@ export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?
                 ) : (
                   <p className="f-chalk" style={{ fontSize: 24, margin: "0 0 12px" }}>{t(c?.period === "week" ? "loseWeek" : c?.period === "campaign" ? "loseGame" : "lose")}</p>
                 )}
-                {verified === null && <p style={{ fontSize: 13 }}>{t("unverified")}</p>}
+                {verified === null && <p style={{ fontSize: 14 }}>{t("unverified")}</p>}
                 <div style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center" }}>
                   {result.couponId && <a className="plate red" href={`/w/${result.couponId}`}>{t("show")}</a>}
                   <a className={"plate" + (result.couponId ? " ghost" : "")} href="/w">{t("wallet")}</a>
@@ -453,7 +455,7 @@ export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?
           <p style={{ textAlign: "center", marginTop: 24 }}>
             <a href={`/s/${shop.slug}/niyam`} style={{ color: dusk ? "#E2CDA2" : "var(--fg)", fontWeight: 600, padding: "12px 4px", display: "inline-block" }}>{t("rules")}</a>
           </p>
-          <p style={{ textAlign: "center", fontSize: 13, color: dusk ? "#E2CDA2" : undefined }}>{shop.address}, {shop.city}</p>
+          <p style={{ textAlign: "center", fontSize: 14, color: dusk ? "#E2CDA2" : undefined, overflowWrap: "anywhere" }}>{shop.address}, {shop.city}</p>
         </div>
       </section>
 

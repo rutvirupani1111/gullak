@@ -356,10 +356,13 @@ export default function Almirah({ slug, d }: { slug: string; d: D }) {
             </label>
             <span style={{ fontSize: 14 }}>A photo of the poster will not work: customers scan the code on the counter phone, which changes every minute. The surest guard for big prizes.</span>
           </div>
-          <label className="tog-row">
-            <input type="checkbox" className="tog" checked={c.strict_skill} onChange={(e) => saveCamp({ strict_skill: e.target.checked })} />
-            Skill only (coin toss)
-          </label>
+          <div style={{ display: "grid", gap: 2 }}>
+            <label className="tog-row">
+              <input type="checkbox" className="tog" checked={c.strict_skill} onChange={(e) => saveCamp({ strict_skill: e.target.checked })} />
+              Skill only (coin toss)
+            </label>
+            <span style={{ fontSize: 14 }}>Customers always get the coin toss, whatever game is picked above. Good throws open the bigger prizes.</span>
+          </div>
           <GeofenceToggle on={!!c.geofence_m} onSet={(v) => saveCamp(v as Partial<Camp>)} />
         </div>
         <p style={{ fontSize: 14 }}><a className="tap" href={`/s/${slug}/niyam`}>See the rules page</a>: these odds and stock show there by themselves.</p>

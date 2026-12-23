@@ -98,12 +98,17 @@ export function AuthForm({ mode }: { mode: "login" | "signup" | "recover" }) {
         const url = mode === "login" ? "/api/v1/auth/login" : mode === "signup" ? "/api/v1/auth/signup" : "/api/v1/auth/recover";
         const r = await api(url, "POST", mode === "signup" ? { name: f.name, login: f.login, password: f.password } : mode === "login" ? { login: f.login, password: f.password } : f);
         setBusy(false);
-        if (!r.ok) return setErr((r.d.message_en || r.d.message_hi || "Something went wrong. Try again.") + (r.d.issues ? " (" + r.d.issues.map((i: { path: string[] }) => i.path.join(".")).join(", ") + ")" : ""));
+        // a field the server could not accept is named the way the form names it, never by its code name
+        const FIELD: Record<string, string> = { name: "your name", login: "email or phone", password: "password", code: "recovery code" };
+        if (!r.ok) return setErr((r.d.message_en || r.d.message_hi || "Something went wrong. Try again.") + (r.d.issues ? " Check: " + [...new Set(r.d.issues.map((i: { path: string[] }) => FIELD[i.path[0]] ?? i.path.join(".")))].join(", ") + "." : ""));
         if (mode === "signup") setCodes(r.d.codes);
         else location.href = "/dukaan";
       }}>
+        {/* the app's name, so a person who lands here from a link knows where they are and can go back */}
+        <a href="/" className="f-display" style={{ justifySelf: "start", fontSize: 24, lineHeight: 1, textDecoration: "none", color: "var(--ink)", padding: "10px 0", margin: "-10px 0 -8px" }}>Gullak</a>
         <h1 className="f-display" style={{ margin: 0, fontSize: 32, color: "var(--press-red)" }}>{mode === "login" ? "Log in" : mode === "signup" ? "Create your account" : "Reset your password"}</h1>
         {mode === "signup" && <p style={{ margin: 0 }}>For shop owners. Customers do not need an account.</p>}
+        {mode === "login" && <p style={{ margin: 0 }}>For shop owners. Counter staff log in on the <a className="tap" href="/counter">counter screen</a> with their PIN.</p>}
         {mode === "signup" && <label className="field">Your name<input value={f.name} onChange={set("name")} required autoComplete="name" /></label>}
         <label className="field">Email or phone<input value={f.login} onChange={set("login")} required autoComplete="username" /></label>
         {mode === "recover" && <label className="field">Recovery code<input value={f.code} onChange={set("code")} required className="f-mono" /></label>}
@@ -162,7 +167,8 @@ export function SetupForm() {
       </form>
       <aside style={{ position: "sticky", top: 70, alignSelf: "start" }}>
         <div style={{ width: 300, maxWidth: "100%", margin: "0 auto", border: "10px solid var(--ink)", borderRadius: 26, background: "#E9D9B5", padding: 14, boxSizing: "border-box" }}>
-          <p className="f-display truck" style={{ textAlign: "center", fontSize: 26, color: p.a, ["--sh" as string]: p.b, margin: "4px 0 10px", overflowWrap: "anywhere" }}>{s.name_local || s.name || "Your shop"}</p>
+          {/* the name the customer page opens with; the Hindi name shows when a customer switches to Hindi */}
+          <p className="f-display truck" style={{ textAlign: "center", fontSize: 26, color: p.a, ["--sh" as string]: p.b, margin: "4px 0 10px", overflowWrap: "anywhere" }}>{s.name || "Your shop"}</p>
           <div style={{ aspectRatio: "5/3", border: "3px solid var(--ink)", background: p.b, position: "relative", boxShadow: "5px 6px 0 var(--ink)" }}>
             <Label palette={s.palette} initial={s.initial || "?"} seed={s.slug || "x"} title={s.initial || "?"} style={{ position: "absolute", inset: "9% 7% 9% 13%" }} />
           </div>

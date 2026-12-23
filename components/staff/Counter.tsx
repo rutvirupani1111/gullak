@@ -66,7 +66,7 @@ export default function Counter() {
           <div key={shake} style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10, padding: 14, background: "linear-gradient(#C9A13B, #9C7A22)", border: "3px solid var(--ink)", boxShadow: "6px 7px 0 var(--ink)", animation: shake ? "shake3 .3s" : undefined }}>
             {["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "<"].map((k, i) => k === "" ? <span key={i} /> : (
               <button key={i} disabled={!slug} onClick={() => (k === "<" ? setPin((p) => p.slice(0, -1)) : press(k))} aria-label={k === "<" ? "Delete" : k}
-                className="f-mono" style={{ height: 64, fontSize: 26, fontWeight: 700, borderRadius: "50%", border: "3px solid var(--ink)", background: "radial-gradient(circle at 35% 30%, #FFF1B8, #D9A92A 60%, #8C6A16)", boxShadow: "0 4px 0 var(--ink)", cursor: "pointer" }}>{k === "<" ? "⌫" : k}</button>
+                className="f-mono" style={{ height: 64, fontSize: 26, fontWeight: 700, borderRadius: "50%", border: "3px solid var(--ink)", background: "radial-gradient(circle at 35% 30%, #FFF1B8, #D9A92A 60%, #8C6A16)", boxShadow: "0 4px 0 var(--ink)", cursor: slug ? "pointer" : "not-allowed", opacity: slug ? 1 : 0.5 }}>{k === "<" ? "⌫" : k}</button>
             ))}
           </div>
           {!slug && <p style={{ color: "#E2CDA2", fontSize: 14, margin: "10px 0 0", textAlign: "center" }}>Type the shop ID first.</p>}
@@ -192,7 +192,8 @@ function Thappa({ me, setCount, logout }: { me: { name: string; shop: { slug: st
   const exp = look?.coupon && new Date(look.coupon.expiresAt);
   const sep = " · ";
   return (
-    <main style={{ minHeight: "100dvh", background: "#6E4423 repeating-linear-gradient(90deg, rgba(0,0,0,.09) 0 2px, transparent 2px 60px)", padding: "12px 16px 40px" }}>
+    // while the Undo bar is up, the page keeps room under it so "Next coupon" is never hidden behind the bar
+    <main style={{ minHeight: "100dvh", background: "#6E4423 repeating-linear-gradient(90deg, rgba(0,0,0,.09) 0 2px, transparent 2px 60px)", padding: stamped?.open ? "12px 16px 120px" : "12px 16px 40px" }}>
       <header style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", alignItems: "center", color: "#F5E9CF", gap: 10 }}>
         <div style={{ minWidth: 0 }}>
           <b style={{ display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontSize: 17 }}>{me.shop.name}</b>
@@ -243,13 +244,13 @@ function Thappa({ me, setCount, logout }: { me: { name: string; shop: { slug: st
                 {look.state === "issued" && !stamped && <p style={{ fontSize: 14, margin: "10px 0 0" }}>Match this seal with the one on the customer&apos;s screen. A different seal means a fake coupon.</p>}
                 {look.state === "redeemed" && !stamped && (
                   <div style={{ marginTop: 12 }}>
-                    <p style={{ margin: 0, fontWeight: 800, color: "var(--press-red)" }}>Already given at {look.redeemedAtLabel}, by {look.redeemedBy ?? "staff"}.</p>
+                    <p style={{ margin: 0, fontWeight: 800, color: "#7A1410" }}>Already given at {look.redeemedAtLabel}, by {look.redeemedBy ?? "staff"}.</p>
                     <p style={{ margin: "2px 0 10px", fontWeight: 600 }}>Do not give it again.</p>
                     <Blot text="PAID / दिया" />
                   </div>
                 )}
-                {look.state === "expired" && <p style={{ fontWeight: 800, color: "var(--press-red)", margin: "12px 0 0" }}>This coupon has expired.</p>}
-                {look.state === "void" && <p style={{ fontWeight: 800, color: "var(--press-red)", margin: "12px 0 0" }}>This coupon is void.</p>}
+                {look.state === "expired" && <p style={{ fontWeight: 800, color: "#7A1410", margin: "12px 0 0" }}>This coupon has expired. Do not give it.</p>}
+                {look.state === "void" && <p style={{ fontWeight: 800, color: "#7A1410", margin: "12px 0 0" }}>This coupon is void. Do not give it.</p>}
                 {stamped && (
                   <div aria-live="polite" style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", marginTop: 12 }}>
                     <Blot text="PAID / दिया" fresh />
