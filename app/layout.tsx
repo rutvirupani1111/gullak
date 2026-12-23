@@ -25,7 +25,9 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, them
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="hi" className={`${display.variable} ${serif.variable} ${body.variable} ${chalk.variable} ${mono.variable}`}>
+    // most pages are in English or Hinglish written in Latin letters (the landing page, the owner and counter screens, and a
+    // customer page until Hindi is picked), so screen readers and search engines are told Indian English, not Hindi
+    <html lang="en-IN" className={`${display.variable} ${serif.variable} ${body.variable} ${chalk.variable} ${mono.variable}`}>
       <body>{children}</body>
     </html>
   );

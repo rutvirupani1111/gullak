@@ -16,7 +16,7 @@ function makePool(max: number) {
   // a connection that waits more than 10 s for a free slot gives up with an error the page can retry, instead of hanging
   const p = new Pool({ connectionString: process.env.DATABASE_URL, max, connectionTimeoutMillis: 10_000 });
   // an idle connection dropped by the database (it sleeps when nobody plays) must not crash the whole server process
-  p.on("error", (e) => console.error("db: idle connection closed", e.message));
+  p.on("error", (e: Error) => console.error("db: idle connection closed", e.message));
   return p;
 }
 function pool() {
