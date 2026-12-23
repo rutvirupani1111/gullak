@@ -12,9 +12,10 @@ const S = z.object({
 });
 export const POST = route(async (req) => {
   const b = await body(req, S);
-  const dev = await device(true);
   const shop = await shopBySlug(b.shopSlug);
   if (!shop) throw new HttpError(404, "not_found", "Dukaan nahi mili.", "Shop not found.");
+  // the phone record is made only for a shop that exists
+  const dev = await device(true);
   const e164 = "+91" + b.phone;
   const text = consentText(shop.name, b.consent.lang);
   const ip = await clientIp();

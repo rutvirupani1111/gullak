@@ -10,9 +10,9 @@ const S = z.object({ shopSlug: z.string().regex(/^[a-z0-9-]{3,40}$/) });
 // Dost ko bhejo: after a play, one gift slip per period. It only turns into a play at the shop itself.
 export const POST = route(async (req) => {
   const { shopSlug } = await body(req, S);
-  const dev = (await device(true))!;
   const shop = await admin((q) => q.one<{ id: string }>("select id from shops where slug = $1", [shopSlug]));
   if (!shop) return fail(404, "not_found", "Yeh dukaan nahi mili.", "This shop was not found.");
+  const dev = (await device(true))!;
   const t = token(18);
   const r = await withShop(shop.id, async (q) => {
     // the game that is running now, inside its dates; one slip per play period, and an evening that runs past
