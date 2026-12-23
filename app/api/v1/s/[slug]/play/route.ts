@@ -13,6 +13,5 @@ const S = z.object({
 export const POST = route<{ params: Promise<{ slug: string }> }>(async (req, { params }) => {
   const { slug } = await params;
   const b = await body(req, S);
-  const dev = (await device(true))!;
-  return ok(await play(slug, dev, await clientIp(), b));
+  return ok(await play(slug, async () => (await device(true))!, await clientIp(), b));
 });

@@ -7,6 +7,5 @@ const S = z.object({ src: z.enum(["poster", "live", "gift", "comeback", "direct"
 export const POST = route<{ params: Promise<{ slug: string }> }>(async (req, { params }) => {
   const { slug } = await params;
   const b = await body(req, S);
-  const dev = (await device(true))!;
-  return ok(await ready(slug, dev, await clientIp(), b));
+  return ok(await ready(slug, async () => (await device(true))!, await clientIp(), b));
 });

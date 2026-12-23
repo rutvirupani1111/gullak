@@ -22,6 +22,11 @@ export const GET = route<Ctx>(async (_req, { params }) => {
 export const PATCH = route<Ctx>(async (req, { params }) => {
   const shop = await ownerShop((await params).id);
   const b = await body(req, S);
+  // a renamed shop takes the new name's first letter on its box, coin and seal, unless an initial was sent with it
+  if (b.name && b.initial === undefined) {
+    const first = firstGrapheme(b.name).toUpperCase();
+    if (first) b.initial = first;
+  }
   const keys = Object.keys(b) as (keyof typeof b)[];
   if (!keys.length) return ok({ ok: true });
   const sets = keys.map((k, i) => `${k} = $${i + 2}`).join(", ");

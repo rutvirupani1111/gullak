@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { route, body, ok, fail } from "@/lib/http";
-import { admin, withShop } from "@/lib/db";
+import { admin, isUuid, withShop } from "@/lib/db";
 import { ownerShop } from "@/lib/session";
 import { scryptHash } from "@/lib/crypto";
 import { pinLookup } from "@/lib/server/shop";
@@ -8,6 +8,7 @@ import { pinLookup } from "@/lib/server/shop";
 const S = z.object({ pin: z.string().regex(/^[0-9]{4}$/).optional(), active: z.boolean().optional() });
 export const PATCH = route<{ params: Promise<{ sid: string }> }>(async (req, { params }) => {
   const { sid } = await params;
+  if (!isUuid(sid)) return fail(404, "not_found", "Nahi mila.", "Not found.");
   const b = await body(req, S);
   const row = await admin((q) => q.one("select shop_id from staff where id = $1", [sid]));
   if (!row) return fail(404, "not_found", "Nahi mila.", "Not found.");

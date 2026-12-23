@@ -1,10 +1,22 @@
 import { notFound } from "next/navigation";
+import type { Metadata } from "next";
 import { admin, withShop } from "@/lib/db";
 import { availablePrizes, currentCampaign, isFloor, isRunning, layoutOf } from "@/lib/server/game";
 import { minuteLabel } from "@/lib/time";
 import { rupees } from "@/lib/art";
 
 export const dynamic = "force-dynamic";
+// the rules page has its own title in search results and browser tabs; a visitor's 24-hour demo copy is never listed
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const s = /^[a-z0-9-]{3,40}$/.test(slug) ? await admin((q) => q.one("select name, city, (is_demo and sandbox_expires_at is not null) sandbox from shops where slug = $1", [slug])) : undefined;
+  if (!s) return { title: "Gullak", robots: { index: false, follow: true } };
+  return {
+    title: `Rules and odds, ${s.name}: Gullak`,
+    description: `The prizes, their real odds and the rules of the game at ${s.name}, ${s.city}.`,
+    robots: s.sandbox ? { index: false, follow: false } : undefined,
+  };
+}
 export default async function Rules({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const shop = await admin((q) => q.one("select * from shops where slug = $1", [slug]));

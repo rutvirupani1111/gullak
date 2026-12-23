@@ -1,8 +1,9 @@
 import "server-only";
-import { admin, HttpError, withShop } from "../db";
+import { admin, HttpError, isUuid, withShop } from "../db";
 import { ownerShop } from "../session";
 
 export async function campaignForOwner(cid: string) {
+  if (!isUuid(cid)) throw new HttpError(404, "not_found", "Khel nahi mila.", "Campaign not found.");
   const row = await admin((q) => q.one("select shop_id from campaigns where id = $1", [cid]));
   if (!row) throw new HttpError(404, "not_found", "Khel nahi mila.", "Campaign not found.");
   const shop = await ownerShop(row.shop_id);

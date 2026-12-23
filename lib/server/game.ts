@@ -1,6 +1,6 @@
 import "server-only";
 import { randomInt, randomBytes, timingSafeEqual } from "node:crypto";
-import { admin, HttpError, withShop, type Q, type Row } from "../db";
+import { admin, HttpError, side, withShop, type Q, type Row } from "../db";
 import { appHmac, canonical, hmac, ipHash, netOf, sha256, signWith } from "../crypto";
 import { CROCKFORD, luhnChar } from "../code";
 import { isOpenAt, localDay, localDayStart, localParts, nextLocalMinute, nextPlayAt, periodBucket } from "../time";
@@ -30,8 +30,9 @@ export function isRunning(c: Row | null | undefined, now = new Date()): c is Row
 export const isFloor = (p: Row) => p.kind === "consolation" || p.kind === "none";
 
 // ---------- rate buckets (token bucket per key, stored in Postgres) ----------
+// rate limits and the abuse log run on the side pool: they are called while a shop transaction holds its connection
 export async function takeToken(key: string, capacity: number, perSec: number, cost = 1): Promise<number> {
-  const r = await admin((q) =>
+  const r = await side((q) =>
     q.one<{ tokens: number }>(
       `insert into rate_buckets (key, tokens, updated_at) values ($1, $2::real - $4::real, now())
        on conflict (key) do update set tokens = least($2::real, rate_buckets.tokens + extract(epoch from now() - rate_buckets.updated_at)::real * $3::real) - $4::real, updated_at = now()
@@ -42,7 +43,7 @@ export async function takeToken(key: string, capacity: number, perSec: number, c
   return r!.tokens;
 }
 export async function peekTokens(key: string, capacity: number, perSec: number): Promise<number> {
-  const r = await admin((q) =>
+  const r = await side((q) =>
     q.one<{ tokens: number }>(
       "select least($2::real, tokens + extract(epoch from now() - updated_at)::real * $3::real) as tokens from rate_buckets where key = $1",
       [key, capacity, perSec],
@@ -54,7 +55,7 @@ export async function peekTokens(key: string, capacity: number, perSec: number):
 const subnetKey = (ip: string) => appHmac("subnet:" + localDay() + ":" + netOf(ip)).toString("base64url").slice(0, 22);
 
 export async function logAbuse(shopId: string | null, campaignId: string | null, reason: string, deviceId: string | null, ip: string, detail: Row = {}) {
-  await admin((q) =>
+  await side((q) =>
     q.query("insert into abuse_log (shop_id, campaign_id, reason, device_id, ip_hash, detail) values ($1,$2,$3,$4,$5,$6)", [shopId, campaignId, reason, deviceId, ipHash(ip), detail]),
   ).catch(() => {});
 }
@@ -241,10 +242,13 @@ async function bonusBucket(q: Q, c: Row, deviceId: string, giftToken?: string, c
 }
 
 // ---------- /ready ----------
-export async function ready(slug: string, deviceId: string, ip: string, input: { lqt?: string; giftToken?: string; comebackToken?: string; src?: string }) {
+/** getDevice makes the phone's id (and its cookie) only once the shop is known to exist: a mistyped or made-up
+ *  address never leaves a device row behind. */
+export async function ready(slug: string, getDevice: () => Promise<string>, ip: string, input: { lqt?: string; giftToken?: string; comebackToken?: string; src?: string }) {
   const shop = await shopBySlug(slug);
   if (!shop) throw new HttpError(404, "not_found", "Yeh dukaan nahi mili.", "This shop was not found.");
   const r = await takeToken(`ready:${subnetKey(ip)}`, 30, 0.5);
+  const deviceId = await getDevice();
   return withShop(shop.id, async (q) => {
     const c = await currentCampaign(q, shop.id);
     const day = localDay();
@@ -306,9 +310,10 @@ function newCode() {
   return s + luhnChar(s);
 }
 
-export async function play(slug: string, deviceId: string, ip: string, input: PlayInput) {
+export async function play(slug: string, getDevice: () => Promise<string>, ip: string, input: PlayInput) {
   const shop = await shopBySlug(slug);
   if (!shop) throw new HttpError(404, "not_found", "Yeh dukaan nahi mili.", "This shop was not found.");
+  const deviceId = await getDevice();
 
   // 1. idempotency: a repeated key from the same phone gets the stored result back, byte for byte.
   const prior = await withShop(shop.id, (q) => storedResult(q, input.idempotencyKey, deviceId));

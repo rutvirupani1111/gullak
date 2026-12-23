@@ -1,11 +1,12 @@
 import { z } from "zod";
 import { route, body, ok, fail } from "@/lib/http";
-import { admin, withShop } from "@/lib/db";
+import { admin, isUuid, withShop } from "@/lib/db";
 import { ownerShop } from "@/lib/session";
 
 const S = z.object({ remaining: z.number().int().min(0).max(100000).optional(), total_stock: z.number().int().min(0).max(100000).optional(), active: z.boolean().optional(), daily_cap: z.number().int().min(0).max(10000).nullable().optional(), cost_paise: z.number().int().min(0).max(1000000).optional() });
 export const PATCH = route<{ params: Promise<{ pid: string }> }>(async (req, { params }) => {
   const { pid } = await params;
+  if (!isUuid(pid)) return fail(404, "not_found", "Nahi mila.", "Not found.");
   const b = await body(req, S);
   const row = await admin((q) => q.one("select shop_id, kind, total_stock, remaining from prizes where id = $1", [pid]));
   if (!row) return fail(404, "not_found", "Nahi mila.", "Not found.");

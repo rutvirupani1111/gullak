@@ -6,7 +6,9 @@ import { Amt, Bulbs, GullakArt } from "@/components/art";
 import { Kites, Sky } from "@/components/lane/Sky";
 import { Stall, type StallKind } from "@/components/lane/Stall";
 
-export const dynamic = "force-dynamic";
+// the first page a stranger opens is served from the CDN and redrawn at most once a minute, so a slow phone never
+// waits for a cold server or a database round trip; the demo's odds on it are at most a minute old
+export const revalidate = 60;
 export const metadata: Metadata = {
   title: "Gullak: scan-and-win coupons for small shops",
   description: "Customers scan your QR, play a 10-second game and show the coupon at the counter. Free to try, no app needed.",

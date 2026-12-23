@@ -8,8 +8,10 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string>> }): Promise<Metadata> {
   const { slug } = await params;
   const sp = await searchParams;
-  const s = /^[a-z0-9-]{3,40}$/.test(slug) ? await admin((q) => q.one("select name, name_local, city, palette, initial, keeper from shops where slug = $1", [slug])) : undefined;
-  if (!s) return { title: "Gullak" };
+  const s = /^[a-z0-9-]{3,40}$/.test(slug) ? await admin((q) => q.one("select name, name_local, city, palette, initial, keeper, (is_demo and sandbox_expires_at is not null) sandbox from shops where slug = $1", [slug])) : undefined;
+  if (!s) return { title: "Gullak", robots: { index: false, follow: true } };
+  // a visitor's private demo copy is gone in 24 hours, so search engines are told not to list it
+  const robots = s.sandbox ? { index: false, follow: false } : undefined;
   // a comeback link (?cb=) gets the "ek khel wapas" card; the image address never carries the token itself
   const comeback = typeof sp.cb === "string" && /^[A-Za-z0-9_-]{16,40}$/.test(sp.cb);
   const v = hashSeed([s.name, s.name_local, s.city, s.palette, s.initial, JSON.stringify(s.keeper)].join("|")).toString(36);
@@ -21,6 +23,7 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
   return {
     title: `${title}: Gullak`,
     description,
+    robots,
     openGraph: { type: "website", siteName: "Gullak", title, description, images: [{ url: image, width: 1200, height: 630, alt: `${s.name}, ${s.city}` }] },
     twitter: { card: "summary_large_image", title, description, images: [image] },
   };

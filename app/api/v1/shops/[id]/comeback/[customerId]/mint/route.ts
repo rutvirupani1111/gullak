@@ -1,5 +1,5 @@
 import { route, ok, fail } from "@/lib/http";
-import { withShop } from "@/lib/db";
+import { isUuid, withShop } from "@/lib/db";
 import { ownerShop } from "@/lib/session";
 import { decPhone, sha256, token } from "@/lib/crypto";
 import { waTemplate } from "@/lib/consent";
@@ -7,6 +7,7 @@ import { waTemplate } from "@/lib/consent";
 export const POST = route<{ params: Promise<{ id: string; customerId: string }> }>(async (req, { params }) => {
   const p = await params;
   const shop = await ownerShop(p.id);
+  if (!isUuid(p.customerId)) return fail(404, "not_found", "Yeh grahak ab list mein nahi hai.", "This customer is no longer on the list.");
   const site = process.env.NEXT_PUBLIC_SITE_URL || new URL(req.url).origin;
   const r = await withShop(shop.id, async (q) => {
     const sent = await q.one<{ n: number }>("select count(*)::int n from comeback_tokens where shop_id = $1 and created_at > now() - interval '1 day'", [shop.id]);

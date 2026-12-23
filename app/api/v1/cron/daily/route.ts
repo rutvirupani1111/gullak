@@ -47,11 +47,13 @@ export const GET = route(async (req) => {
     (await admin((q) => q.query("delete from gift_slips where expires_at < now() - interval '30 days' returning id"))).length +
     (await admin((q) => q.query("delete from comeback_tokens where expires_at < now() - interval '30 days' returning id"))).length,
   );
-  // raw events already counted into the hourly table and older than 90 days are not read by anything any more
+  // raw events already counted into the hourly table and older than 90 days are not read by anything any more,
+  // and neither are the few left by a shop that was removed while one of its plays was still being saved
   await step("old_events", chunked(
     `delete from events where (id, created_at) in (
-       select e.id, e.created_at from events e join shops s on s.id = e.shop_id
-        where e.created_at < s.stats_watermark and e.created_at < now() - interval '90 days' limit 2000) returning id`,
+       select e.id, e.created_at from events e left join shops s on s.id = e.shop_id
+        where e.created_at < now() - interval '1 day'
+          and (s.id is null or (e.created_at < s.stats_watermark and e.created_at < now() - interval '90 days')) limit 2000) returning id`,
   ));
   // Monthly event partitions are made by the owner role in migrations; anything outside them lands in events_default.
   await step("ended", async () => (await admin((q) => q.query("update campaigns set status = 'ended' where status in ('live','paused') and ends_at < now() returning id"))).length);

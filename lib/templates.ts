@@ -3,8 +3,11 @@
 export type TemplatePrize = { hi: string; en: string; kind: string; w: number; cost?: number; value?: number; tier?: number; stock?: number | null; cap?: number | null; minBill?: number };
 export type Template = { key: string; name: string; hi: string; en: string; game: "chakri" | "patti" | "toss"; days: number; ink: string; prizes: TemplatePrize[] };
 
+// the small prize costs the shop exactly the rupees in its name, so the cost check on the game page counts
+// the same money the customer is given (a "₹5 off" prize is 500 paise, never the starter's 200)
+const rupeesIn = (label: string) => Number(/₹\s*(\d+)/.exec(label)?.[1] ?? 2) * 100;
 const base = (consolation: [string, string], a: [string, string], b: [string, string], c: [string, string]): TemplatePrize[] => [
-  { hi: consolation[0], en: consolation[1], kind: "consolation", w: 6000, cost: 200, value: 200 },
+  { hi: consolation[0], en: consolation[1], kind: "consolation", w: 6000, cost: rupeesIn(consolation[1]), value: rupeesIn(consolation[1]) },
   { hi: a[0], en: a[1], kind: "free_item", w: 2500, cost: 800, tier: 1, stock: 60, cap: 12 },
   { hi: b[0], en: b[1], kind: "free_item", w: 1200, cost: 1500, tier: 2, stock: 25, cap: 5 },
   { hi: c[0], en: c[1], kind: "pct_off", value: 20, w: 300, cost: 3000, tier: 3, stock: 6, cap: 1, minBill: 5000 },

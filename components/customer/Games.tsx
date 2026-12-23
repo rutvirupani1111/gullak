@@ -294,7 +294,12 @@ export function Toss({ play, onLanded, lang, seed, calm }: { play: PlayFn; onLan
     setBusy(true);
     const r = await play({ toss: { throws: list.map(({ t, vx, vy }) => ({ t, vx, vy })) } });
     setBusy(false);
-    if (r) onLanded(r, gk.current);
+    if (r) return onLanded(r, gk.current);
+    // the play did not go through (no network, or the server said no): the coins come back, so the player can throw again
+    // instead of facing three spent throws and a button that no longer works
+    setThrows([]);
+    setT0(null);
+    pts.current = [];
   }
   function add(th: { t: number; vx: number; vy: number }) {
     const hit = judgeThrow(th, seed).hit;

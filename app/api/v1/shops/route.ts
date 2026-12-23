@@ -16,8 +16,9 @@ export const POST = route(async (req) => {
   const b = await body(req, S);
   const o = await requireOwner();
   const shop = await admin(async (q) => {
-    // a whole first letter, never half an emoji; if what came is not one, the name's first letter
-    const initial = firstGrapheme(b.initial) || firstGrapheme(b.name) || "?";
+    // the shop's initial is the first letter of its name, as a person reads it (a whole emoji or akshar, never half of one).
+    // Nothing on the setup screen picks it, so it is taken from the name the owner finally typed, not the first key pressed.
+    const initial = (firstGrapheme(b.name) || firstGrapheme(b.initial) || "?").toUpperCase();
     const s = await createShop(q, { ...b, initial, ownerId: o.id });
     await createStarterCampaign(q, s.id);
     return s;

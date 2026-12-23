@@ -6,6 +6,26 @@
 const STATIC = "gk-static-v1";
 const PAGES = "gk-pages-v1";
 const KEEP = [STATIC, PAGES];
+// Every deploy brings scripts with new names, so the static cache would only ever grow on a phone with little
+// storage. Past this many files the oldest are dropped, never one the page in front of the customer is using.
+const STATIC_MAX = 150;
+function trimStatic(c, inUse) {
+  return c.keys().then((keys) => {
+    const extra = keys.length - STATIC_MAX;
+    if (extra <= 0) return undefined;
+    return Promise.all(keys.filter((k) => !inUse.has(k.url)).slice(0, extra).map((k) => c.delete(k)));
+  });
+}
+// saved pages (old coupons, shops visited once) are capped the same way; the gullak itself and its list always stay
+const PAGES_MAX = 40;
+function trimPages(c) {
+  return c.keys().then((keys) => {
+    const extra = keys.length - PAGES_MAX;
+    if (extra <= 0) return undefined;
+    const spare = keys.filter((k) => { const p = new URL(k.url).pathname; return p !== "/w" && p !== "/api/v1/wallet"; });
+    return Promise.all(spare.slice(0, extra).map((k) => c.delete(k)));
+  });
+}
 
 self.addEventListener("install", (e) => {
   e.waitUntil(
@@ -23,13 +43,14 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("message", (e) => {
   const d = e.data || {};
   if (d.type !== "gk-keep" || !Array.isArray(d.urls)) return;
+  const urls = d.urls.slice(0, 80).filter((u) => typeof u === "string" && u.startsWith(self.location.origin + "/_next/static/"));
   e.waitUntil(
     caches.open(STATIC).then((c) =>
       Promise.all(
-        d.urls.slice(0, 80).filter((u) => typeof u === "string" && u.startsWith(self.location.origin + "/_next/static/")).map((u) =>
-          c.match(u).then((hit) => hit || fetch(u).then((r) => (r.ok ? c.put(u, r) : undefined)).catch(() => undefined)),
-        ),
-      ),
+        urls.map((u) => c.match(u).then((hit) => hit || fetch(u).then((r) => (r.ok ? c.put(u, r) : undefined)).catch(() => undefined))),
+      )
+        .then(() => trimStatic(c, new Set(urls)))
+        .catch(() => undefined),
     ),
   );
 });
@@ -71,7 +92,7 @@ self.addEventListener("fetch", (e) => {
     const key = url.pathname; // query strings (?src=poster, ?lqt=) do not change the cached shell
     e.respondWith(
       fetch(req).then((r) => {
-        if (r.ok && r.status === 200) { const copy = r.clone(); caches.open(PAGES).then((c) => c.put(key, copy)); }
+        if (r.ok && r.status === 200) { const copy = r.clone(); caches.open(PAGES).then((c) => c.put(key, copy).then(() => trimPages(c))).catch(() => undefined); }
         return r;
       }).catch(() =>
         caches.open(PAGES).then((c) => c.match(key).then((hit) => hit || (key.startsWith("/w/") ? c.match("/w") : undefined)).then((hit) => hit || offlinePage())),
