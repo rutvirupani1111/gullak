@@ -34,7 +34,7 @@ export default async function Rules({ params }: { params: Promise<{ slug: string
               <li>Taareekh / Dates: {fmt(d.c.starts_at)} se {fmt(d.c.ends_at)} tak</li>
               <li>Samay / Hours: {d.c.open_minute === 0 && d.c.close_minute >= 1440 ? "poore din, raat 12 se raat 12 tak / all day" : `${minuteLabel(d.c.open_minute)} se ${d.c.close_minute < d.c.open_minute ? "agle din " : ""}${minuteLabel(d.c.close_minute % 1440)} tak${d.c.close_minute < d.c.open_minute ? " / overnight" : ""}`} (Asia/Kolkata)</li>
               <li><b>Khelne ke liye kuch kharidna zaroori nahi.</b> No purchase is necessary to play.</li>
-              <li>Ek phone, ek khel har {d.c.play_period === "day" ? "din" : d.c.play_period === "week" ? "hafte" : "campaign"} / One play per phone per {d.c.play_period === "campaign" ? "game" : d.c.play_period}.</li>
+              <li>{d.c.play_period === "campaign" ? "Ek phone, poore khel mein ek baar / One play per phone for the whole game." : `Ek phone, ek khel har ${d.c.play_period === "week" ? "hafte" : "din"} / One play per phone per ${d.c.play_period === "week" ? "week" : "day"}.`}</li>
               {d.c.live_qr_required && <li>Counter ke phone ka QR scan karna zaroori hai / The live QR on the counter phone is required.</li>}
               {d.c.geofence_m ? <li>Sirf dukaan ke {d.c.geofence_m} m ke andar khel sakte hain. Khelo dabane par phone jagah poochhta hai; jagah sirf jaanch ke liye hai, save nahi hoti. / Play works only within {d.c.geofence_m} m of the shop. Your location is checked once and never stored.</li> : null}
               <li>Nateeja server tay karta hai aur dukaan ki chaabi se seal karta hai. The server draws every result and signs it with the shop key.</li>

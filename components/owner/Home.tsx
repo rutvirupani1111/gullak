@@ -22,7 +22,7 @@ function endLine(c: { status: string; starts_at: string; ends_at: string }): { t
     return { text: `Runs ${days} ${days === 1 ? "day" : "days"} once started`, warn: false };
   }
   const left = daysLeftOf(c.ends_at);
-  if (c.status === "ended") return left <= 0 ? { text: `Ended ${dayWords(lastDayOf(c.ends_at))}`, warn: false } : null;
+  if (c.status === "ended") return left <= 0 ? { text: `Last day ${dayWords(lastDayOf(c.ends_at))}`, warn: false } : null;
   if (left <= 1) return { text: "Ends tonight", warn: true };
   if (left <= 3) return { text: `Ends in ${left} days`, warn: true };
   return { text: `Until ${dayWords(lastDayOf(c.ends_at))}`, warn: false };

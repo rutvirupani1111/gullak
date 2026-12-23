@@ -31,6 +31,8 @@ const T = {
   soldOut: { hi: "आज के इनाम ख़त्म। कल फिर आना।", hinglish: "Aaj ke inaam khatam. Kal phir aana.", en: "Today's prizes are finished. Come back tomorrow." },
   net: { hi: "नेटवर्क नहीं मिला। दोबारा कोशिश हो रही है।", hinglish: "Network nahi mila. Dobara try kar rahe hain.", en: "No network. Trying again." },
   lose: { hi: "इस बार नहीं। कल फिर आना।", hinglish: "Is baar nahi. Kal phir aana.", en: "Not this time. Come back tomorrow." },
+  loseWeek: { hi: "इस बार नहीं। अगले हफ़्ते फिर आना।", hinglish: "Is baar nahi. Agle hafte phir aana.", en: "Not this time. Come back next week." },
+  loseGame: { hi: "इस बार नहीं।", hinglish: "Is baar nahi.", en: "Not this time." },
   winTitle: { hi: "आप जीते!", hinglish: "Aap jeete!", en: "You won!" },
   smallTitle: { hi: "छोटा इनाम आपका", hinglish: "Chhota inaam aapka", en: "A small prize for you" },
   won: { hi: "कूपन आपकी गुल्लक में है। बिल देते समय काउंटर पर दिखाओ।", hinglish: "Coupon aapki gullak mein hai. Bill dete waqt counter par dikhao.", en: "The coupon is in your gullak. Show it at the counter when you pay." },
@@ -435,7 +437,7 @@ export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?
                     <p style={{ margin: "8px auto 14px", maxWidth: 340 }}>{t("won")}</p>
                   </>
                 ) : (
-                  <p className="f-chalk" style={{ fontSize: 24, margin: "0 0 12px" }}>{t("lose")}</p>
+                  <p className="f-chalk" style={{ fontSize: 24, margin: "0 0 12px" }}>{t(c?.period === "week" ? "loseWeek" : c?.period === "campaign" ? "loseGame" : "lose")}</p>
                 )}
                 {verified === null && <p style={{ fontSize: 13 }}>{t("unverified")}</p>}
                 <div style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center" }}>

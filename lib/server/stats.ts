@@ -96,6 +96,6 @@ export async function stats(shopId: string, from: string, to: string, campaignId
 }
 
 export function toCsv(s: Awaited<ReturnType<typeof stats>>) {
-  const head = "day,scans,boxes_opened,plays,prizes_won,small_prize_coupons,stamped,rupees_given";
+  const head = "day,scans,saw_prizes,plays,prizes_won,small_prize_coupons,given,rupees_given";
   return [head, ...s.days.map((d) => [d.day, d.scans, d.opens, d.plays, d.wins, d.consolations, d.redemptions, (d.paise / 100).toFixed(0)].join(","))].join("\n") + "\n";
 }

@@ -36,7 +36,7 @@ Live: https://gullak-dukaan.vercel.app · Try it without signing up: https://gul
 
 **Under the hood**
 - Postgres row level security on every shop table. The app connects as a role that cannot bypass it.
-- Proof-of-work and per-network token buckets on play (a network is one IPv4 address or one IPv6 /64), IP addresses kept only as daily HMACs, one play per phone per period even if the owner changes the period mid-way, and one scan and one box-open per phone per shop per day.
+- Proof-of-work and per-network token buckets on play (a network is one IPv4 address or one IPv6 /64), IP addresses kept only as daily HMACs, one play per phone per period even if the owner changes the period mid-way, and one scan and one view of the prize board per phone per shop per day.
 - Stats count in shop hours (Asia/Kolkata). A real prize counts as a win; the small prize that never runs out is counted on its own, still adds to the rupees given, and is always given, even after the day's budget is used up.
 - No page can be framed by another site (`frame-ancestors 'none'`).
 
