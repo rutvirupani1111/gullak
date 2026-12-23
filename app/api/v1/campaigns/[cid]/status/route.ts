@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { route, body, ok, fail } from "@/lib/http";
 import { withShop } from "@/lib/db";
-import { campaignForOwner } from "@/lib/server/owner";
+import { campaignForOwner, MIDNIGHT_AFTER } from "@/lib/server/owner";
 
 const S = z.object({ action: z.enum(["publish", "pause", "end"]) });
 export const POST = route<{ params: Promise<{ cid: string }> }>(async (req, { params }) => {
@@ -12,11 +12,12 @@ export const POST = route<{ params: Promise<{ cid: string }> }>(async (req, { pa
       const cons = await q.one("select 1 from prizes where campaign_id = $1 and kind in ('consolation','none') and active", [c.id]);
       if (!cons) return "no_consolation";
       await q.query("update campaigns set status = 'paused', version = version + 1 where shop_id = $1 and status = 'live' and id <> $2", [shop.id, c.id]);
-      // a draft's days count from the moment it goes live, not from when it was made; a paused game gets at least a week more
+      // a draft's days count from the moment it goes live, not from when it was made; a paused game gets at least a week more.
+      // Either way it stops at the end of a shop day (midnight, Asia/Kolkata), so its last day is a whole day.
       await q.query(
         `update campaigns set status = 'live',
            starts_at = case when status = 'draft' then now() else least(starts_at, now()) end,
-           ends_at = case when status = 'draft' then now() + greatest(ends_at - starts_at, interval '1 day') else greatest(ends_at, now() + interval '7 days') end,
+           ends_at = ${MIDNIGHT_AFTER("case when status = 'draft' then now() + greatest(ends_at - starts_at, interval '1 day') else greatest(ends_at, now() + interval '7 days') end")},
            version = version + 1 where id = $1`,
         [c.id],
       );

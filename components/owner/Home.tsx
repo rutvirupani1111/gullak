@@ -22,10 +22,11 @@ function endLine(c: { status: string; starts_at: string; ends_at: string }): { t
     return { text: `Runs ${days} ${days === 1 ? "day" : "days"} once started`, warn: false };
   }
   const left = daysLeftOf(c.ends_at);
-  if (c.status === "ended") return left <= 0 ? { text: `Last day ${dayWords(lastDayOf(c.ends_at))}`, warn: false } : null;
-  if (left <= 1) return { text: "Ends tonight", warn: true };
-  if (left <= 3) return { text: `Ends in ${left} days`, warn: true };
-  return { text: `Until ${dayWords(lastDayOf(c.ends_at))}`, warn: false };
+  const last = dayWords(lastDayOf(c.ends_at));
+  if (c.status === "ended") return left <= 0 ? { text: `Last day ${last}`, warn: false } : null;
+  if (left <= 1) return { text: "Last day today", warn: true };
+  if (left === 2) return { text: "Last day tomorrow", warn: true };
+  return { text: `Last day ${last}`, warn: left <= 3 };
 }
 type Step = { key: string; done: boolean; title: string; en: string; href: string; cta: string; onGo?: () => void };
 

@@ -70,12 +70,25 @@ export function dayWords(day: string) {
   const [y, m, d] = day.split("-").map(Number);
   return `${d} ${MON[m - 1]}${y !== localParts().y ? ` ${y}` : ""}`;
 }
-/** Whole days until a game stops, counting today: 1 means it stops tonight. */
-export const daysLeftOf = (endsAt: string | Date) => Math.ceil((new Date(endsAt).getTime() - Date.now()) / 86400000);
-/** The dates Start gives a game, as the server sets them: a draft's days count from now, a paused game gets at least a week more. */
+/** Days a game still runs, counting today: 1 means today is its last day, 0 or less that it has ended. */
+export const daysLeftOf = (endsAt: string | Date) => Math.round((Date.parse(lastDayOf(endsAt)) - Date.parse(localDay())) / 86400000) + 1;
+/** When a game stops, in words: "at midnight after 22 Jan", or "on 22 Jan at 5:40 am" for a game that stops at another hour. */
+export function stopWords(endsAt: string | Date) {
+  const t = new Date(endsAt);
+  const p = localParts(t);
+  if (p.minute === 0 && t.getUTCSeconds() === 0 && t.getUTCMilliseconds() === 0) return `at midnight after ${dayWords(lastDayOf(t))}`;
+  return `on ${dayWords(localDay(t))} at ${minuteLabel(p.minute)}`;
+}
+/** The first shop midnight at or after this moment: a game always stops at the end of a day. */
+export function localMidnightAtOrAfter(t: number) {
+  const p = localParts(new Date(t - 1));
+  return localDayStart(p.y, p.m, p.d + 1).getTime();
+}
+/** The dates Start gives a game, as the server sets them: a draft's days count from now, a paused game gets at least a week more,
+ *  and either way it stops at the end of a day. */
 export function startDates(c: { status: string; starts_at: string; ends_at: string }, now = Date.now()) {
   const s0 = new Date(c.starts_at).getTime(), e0 = new Date(c.ends_at).getTime();
   return c.status === "draft"
-    ? { starts_at: new Date(now).toISOString(), ends_at: new Date(now + Math.max(e0 - s0, 86400000)).toISOString() }
-    : { starts_at: new Date(Math.min(s0, now)).toISOString(), ends_at: new Date(Math.max(e0, now + 7 * 86400000)).toISOString() };
+    ? { starts_at: new Date(now).toISOString(), ends_at: new Date(localMidnightAtOrAfter(now + Math.max(e0 - s0, 86400000))).toISOString() }
+    : { starts_at: new Date(Math.min(s0, now)).toISOString(), ends_at: new Date(localMidnightAtOrAfter(Math.max(e0, now + 7 * 86400000))).toISOString() };
 }

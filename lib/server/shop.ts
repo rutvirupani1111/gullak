@@ -42,11 +42,14 @@ export async function createShop(
   return shop;
 }
 
-/** A starter campaign: draft chakri with a floor prize that can never be deleted. Its days count from when it goes live. */
+/** A starter campaign: draft chakri with a floor prize that can never be deleted. Its days count from when it goes live,
+ *  and like every game it stops at the end of a shop day. */
 export async function createStarterCampaign(q: Q, shopId: string, opts: { name?: string; status?: string; game?: string; startOffsetDays?: number; days?: number; title_hi?: string; title_en?: string; prizes?: P[] } = {}) {
   const c = await q.one<{ id: string }>(
     `insert into campaigns (shop_id, name, title_hi, title_en, status, game, starts_at, ends_at, open_minute, close_minute, daily_budget_paise)
-     values ($1,$2,$3,$4,$5,$6, now() + make_interval(days => $7), now() + make_interval(days => $7 + $8), 0, 1440, 50000) returning id`,
+     values ($1,$2,$3,$4,$5,$6, now() + make_interval(days => $7),
+             date_trunc('day', now() + make_interval(days => $7 + $8) + interval '330 minutes' - interval '1 microsecond') + interval '1 day' - interval '330 minutes',
+             0, 1440, 50000) returning id`,
     [shopId, opts.name ?? "Shaam ka khel", opts.title_hi ?? "Chai pe chakri", opts.title_en ?? "Spin with your chai", opts.status ?? "draft", opts.game ?? "chakri", opts.startOffsetDays ?? 0, opts.days ?? 30],
   );
   const prizes = opts.prizes ?? STARTER;

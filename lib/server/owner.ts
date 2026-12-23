@@ -11,6 +11,9 @@ export async function campaignForOwner(cid: string) {
   return { c, shop };
 }
 
+/** SQL: the first shop midnight (Asia/Kolkata) at or after a timestamp, so a game always stops at the end of a day. */
+export const MIDNIGHT_AFTER = (x: string) => `(date_trunc('day', (${x}) + interval '330 minutes' - interval '1 microsecond') + interval '1 day' - interval '330 minutes')`;
+
 /** A campaign's status as the owner should see it: live or paused past its end date is ended. */
 export const EFFECTIVE_STATUS = "(case when status in ('live','paused') and ends_at <= now() then 'ended' else status end)";
 

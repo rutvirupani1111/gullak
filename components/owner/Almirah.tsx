@@ -6,7 +6,7 @@ import { api, Help } from "./Small";
 import { GameProp } from "./GameProp";
 import { Amt } from "@/components/art";
 import { rupees } from "@/lib/art";
-import { dayWords, daysLeftOf, lastDayOf, localDay, localDayStart, minuteLabel, startDates } from "@/lib/time";
+import { dayWords, daysLeftOf, lastDayOf, localDay, localDayStart, minuteLabel, startDates, stopWords } from "@/lib/time";
 
 type Prize = { id: string; label_hi: string; label_en: string; kind: string; cost_paise: number; weight: number; tier: number; total_stock: number | null; remaining: number | null; daily_cap: number | null; active: boolean; version: number };
 type Camp = { id: string; name: string; title_hi: string | null; title_en: string | null; status: string; game: string; starts_at: string; ends_at: string; open_minute: number; close_minute: number; play_period: string; daily_budget_paise: number; live_qr_required: boolean; strict_skill: boolean; geofence_m: number | null; version: number };
@@ -220,7 +220,8 @@ export default function Almirah({ slug, d }: { slug: string; d: D }) {
           <p className="f-serif" style={{ margin: "4px 0 0", fontWeight: 500 }}>Prizes and odds · <b style={{ color: c.status === "live" ? "var(--paan)" : "var(--clay-deep)" }}>{STATUS[c.status]}</b></p>
           {(c.status === "live" || c.status === "paused") && daysLeftOf(c.ends_at) <= 3 && (
             <p style={{ margin: "4px 0 0", fontWeight: 800, color: WARN }}>
-              {daysLeftOf(c.ends_at) <= 1 ? "This game ends tonight." : `This game ends in ${daysLeftOf(c.ends_at)} days.`} <a className="tap" href="#last-day">Change the last day</a>
+              {daysLeftOf(c.ends_at) <= 1 ? "Today is this game's last day." : daysLeftOf(c.ends_at) === 2 ? "Tomorrow is this game's last day." : `This game's last day is ${dayWords(lastDayOf(c.ends_at))}.`}{" "}
+              <a className="tap" href="#last-day">Change the last day</a>
             </p>
           )}
         </div>
@@ -425,7 +426,7 @@ function EndField({ c, onSave }: { c: Camp; onSave: (day: string) => Promise<voi
       {v && v !== last && (
         <button className="plate small" disabled={busy} onClick={async () => { setBusy(true); await onSave(v); setBusy(false); }}>{busy ? "Saving..." : "Save last day"}</button>
       )}
-      <small style={{ fontWeight: 500 }}>The game stops at midnight after {dayWords(last)}. {left <= 1 ? "That is tonight." : `${left} days left.`}</small>
+      <small style={{ fontWeight: 500 }}>The game stops {stopWords(c.ends_at)}. {left <= 1 ? "Today is its last day." : `${left} days left, counting today.`}</small>
     </div>
   );
 }
