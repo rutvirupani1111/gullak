@@ -244,5 +244,5 @@ input.tog:focus-visible { outline: 2px solid var(--haldi); outline-offset: 2px; 
   .noprint { display: none !important; }
   body { background: #fff; }
 }
-/* inline text links that are also controls get a 44px tall hit area without changing the line */
-a.tap { display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px; margin: -6px 0; vertical-align: middle; }
+/* inline text links that are also controls get a 44px tall hit area without changing the line, and an underline so they read as links */
+a.tap { display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px; margin: -6px 0; vertical-align: middle; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }

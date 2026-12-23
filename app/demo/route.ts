@@ -26,7 +26,7 @@ export const GET = route(async () =>
 
 // Every visitor gets a private sandbox copy of the demo shop, gone after 24 hours.
 export const POST = route(async (req) => {
-  const busy = () => page(429, `<div><p>Abhi bahut demo ban rahe hain. Thodi der baad try karo.<br><small>Too many demos are being made right now. Try again in a little while.</small></p><a href="/">Wapas</a></div>`);
+  const busy = () => page(429, `<div><p>Abhi bahut demo ban rahe hain. Thodi der baad try karo.<br><small>Too many demos are being made right now. Try again in a little while.</small></p><a href="/">Wapas / Back</a></div>`);
   if ((await takeToken("demo:" + ipKey(await clientIp()), 6, 6 / 3600)) < 0) return busy();
   // a ceiling for the whole site, so nobody can fill the database with sandboxes from many addresses
   if ((await takeToken("demo:all", 120, 120 / 3600)) < 0) return busy();

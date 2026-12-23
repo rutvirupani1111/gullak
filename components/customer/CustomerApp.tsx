@@ -334,11 +334,11 @@ export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?
 
   return (
     <main className={dusk ? "dusk" : ""} style={{ minHeight: "100dvh", background: dusk ? "#2A1A12" : "var(--bg)", color: dusk ? "#F5E9CF" : "var(--fg)" }}>
+      {/* a regular standing at the counter reaches the live coupon in one tap; its spacer comes first, so the fixed ribbon never hides the demo notice */}
+      {pinned && phase !== "done" && <><PinnedRibbon id={pinned.id} expiresAt={pinned.expiresAt} label={t("show")} lang={lang} /><div aria-hidden="true" style={{ height: 47 }} /></>}
       {shop.is_demo && (
         <div className="demo-ribbon"><div>{t("demo")}</div></div>
       )}
-      {/* a regular standing at the counter reaches the live coupon in one tap */}
-      {pinned && phase !== "done" && <><PinnedRibbon id={pinned.id} expiresAt={pinned.expiresAt} label={t("show")} lang={lang} /><div aria-hidden="true" style={{ height: 47 }} /></>}
       {/* the language switch sits over the same column as the board, not at the far edge of a wide screen */}
       <header className="wrap" style={{ maxWidth: 552, display: "flex", alignItems: "center", justifyContent: "flex-end", paddingTop: 10, paddingBottom: 6 }}>
         <div role="group" aria-label={t("langPick")} style={{ display: "flex", gap: 8 }}>
@@ -372,8 +372,9 @@ export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?
                     <span style={{ textDecoration: pz.remaining === 0 ? "line-through" : undefined, minWidth: 0, overflowWrap: "anywhere" }}><Amt text={prizeName(pz)} /></span>
                     <span style={{ whiteSpace: "nowrap", flex: "none", color: "#F4B400" }}>{pz.pct}%</span>
                   </div>
+                  {/* the rupee amount is set in the body face: the chalk font draws ₹ badly */}
                   <div style={{ fontSize: 14, opacity: 0.75 }}>
-                    {[pz.remaining !== null ? `${pz.remaining} ${t("left")}` : t("always"), pz.minBill ? `${t("minBill")} ₹${pz.minBill / 100}` : "", c?.game === "toss" && pz.tier > 1 ? t(pz.tier >= 3 ? "hit3" : "hit1") : ""].filter(Boolean).join(" · ")}
+                    <Amt text={[pz.remaining !== null ? `${pz.remaining} ${t("left")}` : t("always"), pz.minBill ? `${t("minBill")} ₹${pz.minBill / 100}` : "", c?.game === "toss" && pz.tier > 1 ? t(pz.tier >= 3 ? "hit3" : "hit1") : ""].filter(Boolean).join(" · ")} />
                   </div>
                 </div>
               ))}
@@ -383,7 +384,8 @@ export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?
           </div>
           <div style={{ height: 22, background: "#7A4A26", border: "2.5px solid var(--ink)", marginTop: -2, boxShadow: "0 6px 0 var(--ink)" }} />
 
-          <div style={{ marginTop: 22, minHeight: 330 }}>
+          {/* holds the Play button's place while the board loads, so the links under it do not jump; no tall empty gap */}
+          <div style={{ marginTop: 22, minHeight: 170 }}>
             {netErr && <p className="paper" style={{ padding: 12 }}>{t("net")}</p>}
             {err && <p className="paper" role="alert" style={{ padding: 12, borderColor: "var(--press-red)" }}>{err}</p>}
             {ready && !ready.eligible && ready.reason === "already_played" && (
@@ -453,7 +455,7 @@ export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?
             {closedTag && <ClosedTag reason={ready!.reason!} open={c?.open_minute ?? 0} lang={lang} />}
           </div>
           <p style={{ textAlign: "center", marginTop: 24 }}>
-            <a href={`/s/${shop.slug}/niyam`} style={{ color: dusk ? "#E2CDA2" : "var(--fg)", fontWeight: 600, padding: "12px 4px", display: "inline-block" }}>{t("rules")}</a>
+            <a href={`/s/${shop.slug}/niyam`} style={{ color: dusk ? "#E2CDA2" : "var(--fg)", fontWeight: 600, padding: "12px 4px", display: "inline-block", textDecoration: "underline", textUnderlineOffset: 3 }}>{t("rules")}</a>
           </p>
           <p style={{ textAlign: "center", fontSize: 14, color: dusk ? "#E2CDA2" : undefined, overflowWrap: "anywhere" }}>{shop.address}, {shop.city}</p>
         </div>

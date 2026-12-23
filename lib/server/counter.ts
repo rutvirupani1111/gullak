@@ -58,14 +58,14 @@ export async function redeem(st: Staff, couponId: string, key: string) {
       const c = await q.one("select status, expires_at from coupons where id = $1", [couponId]);
       if (!c) throw new HttpError(404, "not_found", "Coupon nahi mila.", "Coupon not found.");
       if (c.status === "void") throw new HttpError(409, "void", "Yeh coupon radd hai.", "This coupon is void.");
-      if (c.status === "redeemed") throw new HttpError(409, "already_redeemed", "Abhi abhi kisi aur ne thappa lagaya.", "Someone stamped this a moment ago.");
+      if (c.status === "redeemed") throw new HttpError(409, "already_redeemed", "Abhi abhi kisi aur ne yeh coupon de diya.", "Someone marked this as given a moment ago.");
       throw new HttpError(409, "expired", "Yeh coupon khatam ho gaya.", "This coupon has expired.");
     }
     const r = await q.one(
       "insert into redemptions (shop_id, coupon_id, staff_id, staff_name, idempotency_key) values ($1,$2,$3,$4,$5) on conflict do nothing returning id, created_at",
       [st.shop_id, couponId, st.id, st.name, key],
     );
-    if (!r) throw new HttpError(409, "already_redeemed", "Abhi abhi kisi aur ne thappa lagaya.", "Someone stamped this a moment ago.");
+    if (!r) throw new HttpError(409, "already_redeemed", "Abhi abhi kisi aur ne yeh coupon de diya.", "Someone marked this as given a moment ago.");
     await q.query("insert into events (shop_id, campaign_id, device_id, kind) values ($1,$2,$3,'redeem')", [st.shop_id, upd.campaign_id, upd.device_id]);
     return { redemptionId: r.id, redeemedAt: r.created_at };
   });
@@ -74,9 +74,9 @@ export async function redeem(st: Staff, couponId: string, key: string) {
 export async function undo(st: Staff, redemptionId: string) {
   return withShop(st.shop_id, async (q) => {
     const r = await q.one("select r.*, co.campaign_id, co.device_id, extract(epoch from now() - r.created_at) as age from redemptions r join coupons co on co.id = r.coupon_id where r.id = $1 and r.undone_at is null", [redemptionId]);
-    if (!r) throw new HttpError(404, "not_found", "Yeh thappa nahi mila.", "Stamp not found.");
-    if (r.staff_id !== st.id) throw new HttpError(403, "not_yours", "Sirf jisne lagaya woh wapas le sakta hai.", "Only the person who stamped it can undo.");
-    if (Number(r.age) > 10) throw new HttpError(409, "undo_window_passed", "10 second nikal gaye. Malik se baat karo.", "The 10-second window has passed.");
+    if (!r) throw new HttpError(404, "not_found", "Yeh coupon diya hua nahi mila.", "This coupon was not marked as given.");
+    if (r.staff_id !== st.id) throw new HttpError(403, "not_yours", "Sirf jisne diya woh wapas le sakta hai.", "Only the person who marked it as given can undo it.");
+    if (Number(r.age) > 10) throw new HttpError(409, "undo_window_passed", "10 second nikal gaye. Malik se baat karo.", "Undo works only for 10 seconds. Tell the owner.");
     await q.query("update redemptions set undone_at = now(), undone_by = $2 where id = $1", [redemptionId, st.id]);
     await q.query("update coupons set status = 'issued' where id = $1", [r.coupon_id]);
     await q.query("insert into events (shop_id, campaign_id, device_id, kind) values ($1,$2,$3,'undo')", [st.shop_id, r.campaign_id, r.device_id]);

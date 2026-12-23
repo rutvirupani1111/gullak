@@ -27,7 +27,7 @@ export async function createShop(
   q: Q,
   s: { ownerId: string | null; slug: string; name: string; name_local?: string | null; address: string; city: string; language?: string; palette?: string; initial: string; keeper: Keeper; isDemo?: boolean },
 ) {
-  if (RESERVED.has(s.slug)) throw new HttpError(409, "slug_taken", "Yeh naam pehle se liya hua hai.", "That web name is taken.");
+  if (RESERVED.has(s.slug)) throw new HttpError(409, "slug_taken", "Yeh shop ID pehle se liya hua hai. Koi aur chuno.", "That shop ID is taken. Pick another.");
   // the stats watermark sits on a shop-local hour, the same hours the Hisaab is counted in
   const shop = await q.one<{ id: string; slug: string }>(
     `insert into shops (owner_id, slug, name, name_local, address, city, language, palette, initial, keeper, is_demo, sandbox_expires_at, stats_watermark)
@@ -36,7 +36,7 @@ export async function createShop(
      on conflict (slug) do nothing returning id, slug`,
     [s.ownerId, s.slug, s.name, s.name_local ?? null, s.address, s.city, s.language ?? "hi", s.palette ?? "haldi-press-red", s.initial, s.keeper, !!s.isDemo],
   );
-  if (!shop) throw new HttpError(409, "slug_taken", "Yeh web naam pehle se liya hua hai.", "That web name is taken.");
+  if (!shop) throw new HttpError(409, "slug_taken", "Yeh shop ID pehle se liya hua hai. Koi aur chuno.", "That shop ID is taken. Pick another.");
   const k = newShopKey();
   await q.query("insert into shop_keys (shop_id, kv, public_key, private_key_enc) values ($1, 1, $2, $3)", [shop.id, k.pub, k.privEnc]);
   return shop;

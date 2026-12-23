@@ -213,7 +213,7 @@ export default function Almirah({ slug, d }: { slug: string; d: D }) {
 
   return (
     <main className="wrap" style={{ padding: "18px 16px 120px" }}>
-      <a href={`/dukaan/${slug}`} style={{ fontWeight: 700, display: "inline-block", padding: "10px 0" }}>Back to home</a>
+      <a href={`/dukaan/${slug}`} style={{ fontWeight: 700, display: "inline-block", padding: "10px 0", textDecoration: "underline", textUnderlineOffset: 3 }}>Back to home</a>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "end", justifyContent: "space-between" }}>
         <div style={{ minWidth: 0 }}>
           <h1 className="f-display wrap-any" style={{ fontSize: "clamp(30px, 7vw, 44px)", margin: 0, lineHeight: 1.05 }}>{c.name}</h1>
@@ -269,15 +269,15 @@ export default function Almirah({ slug, d }: { slug: string; d: D }) {
                   </button>
                   <b style={{ fontSize: 16, textAlign: "center", lineHeight: 1.15, minHeight: 38, display: "grid", placeItems: "center", maxWidth: "100%", overflowWrap: "anywhere" }}><span><Amt text={p.label_hi} /></span></b>
                   {p.remaining !== null ? (
-                    <div role="group" aria-label={`Stock of ${p.label_hi}`} style={{ display: "grid", justifyItems: "center", gap: 2 }}>
-                      <span style={{ fontSize: 13, fontWeight: 700 }}>Stock</span>
-                      <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                    // the count sits on its own line above the two buttons, so the row fits a half-width column on a 360 px phone
+                    <div role="group" aria-label={`Stock of ${p.label_hi}`} style={{ display: "grid", justifyItems: "center", gap: 4 }}>
+                      <span style={{ fontSize: 15, fontWeight: 700, textAlign: "center" }}>Stock: <span className="f-mono">{p.remaining}</span> left</span>
+                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                         <button className="plate small ghost" aria-label="One less in stock" onClick={() => stepStock(p, -1)} style={{ width: 44, padding: 0 }}>−</button>
-                        <span style={{ minWidth: 52, textAlign: "center", fontWeight: 700 }}><span className="f-mono">{p.remaining}</span> left</span>
                         <button className="plate small ghost" aria-label="One more in stock" onClick={() => stepStock(p, 1)} style={{ width: 44, padding: 0 }}>+</button>
                       </div>
                     </div>
-                  ) : <span style={{ fontSize: 13, fontWeight: 700 }}>Never runs out</span>}
+                  ) : <span style={{ fontSize: 15, fontWeight: 700 }}>Never runs out</span>}
                 </div>
               );
             })}

@@ -77,7 +77,7 @@ export default function Thaila({ shopId, days, list, demo }: { shopId: string; d
           {rows.length === 0 && (
             <div style={{ gridColumn: "1 / -1", color: "var(--newsprint)", padding: 10 }}>
               <p style={{ fontSize: 20, fontWeight: 800, margin: 0 }}>Nobody to invite back yet.</p>
-              <p style={{ margin: "6px 0 0" }}>When a customer says yes to reminders after a win and then stays away for {days} days, they show up here.{days > 7 && <> Try a shorter time: <a href="?days=7" style={{ color: "var(--haldi)" }}>7 days</a>.</>}</p>
+              <p style={{ margin: "6px 0 0" }}>When a customer says yes to reminders after a win and then stays away for {days} days, they show up here.{days > 7 && <> Try a shorter time: <a href="?days=7" style={{ color: "var(--haldi)", textDecoration: "underline", textUnderlineOffset: 3 }}>7 days</a>.</>}</p>
               <a className="plate small" href="/w" style={{ marginTop: 10 }}>See what customers see</a>
             </div>
           )}

@@ -158,8 +158,8 @@ export const apronOf = (palette: string) => pal(palette).b;
 /** Handwritten text with its rupee amounts set in the body face, since the chalk and display fonts draw the ₹ sign badly
  *  ("Agli baar ₹2 off" read "Agli baar ₹ off"). Everything else keeps the hand. */
 export function Amt({ text }: { text: string }) {
-  // "₹2 off" never breaks between the amount and the word after it
-  const parts = text.replace(/(₹\s?[\d.,]+) (off|OFF|chhoot|छूट)/g, "$1\u00A0$2").split(/(₹\s?[\d.,]+)/);
+  // "₹2 off" and "20% off" never break between the amount and the word after it, so "off" is never left alone on a line
+  const parts = text.replace(/(₹\s?[\d.,]+|\d+(?:\.\d+)?\s?%) (off|OFF|chhoot|छूट)/g, "$1\u00A0$2").split(/(₹\s?[\d.,]+)/);
   if (parts.length === 1) return <>{parts[0]}</>;
   return <>{parts.map((p, i) => (i % 2 ? <span key={i} className="amt">{p}</span> : p))}</>;
 }
