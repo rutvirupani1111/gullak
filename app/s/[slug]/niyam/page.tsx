@@ -60,9 +60,9 @@ export default async function Rules({ params }: { params: Promise<{ slug: string
                   <b style={{ display: "block", overflowWrap: "anywhere" }}>{p.label_hi} / {p.label_en}</b>
                   <span>
                     Odds <b className="f-mono">{d.layout.find((l) => l.prizeId === p.id)?.pct ?? 0}%</b>
-                    {" · "}{p.remaining === null ? "no stock limit" : `${p.remaining} of ${p.total_stock} left`}
-                    {p.daily_cap ? ` · max ${p.daily_cap} a day` : ""}
-                    {p.min_bill_paise ? ` · min bill ${rupees(p.min_bill_paise)}` : ""}
+                    {" • "}{p.remaining === null ? "no stock limit" : `${p.remaining} of ${p.total_stock} left`}
+                    {p.daily_cap ? ` • max ${p.daily_cap} a day` : ""}
+                    {p.min_bill_paise ? ` • min bill ${rupees(p.min_bill_paise)}` : ""}
                   </span>
                 </li>
               ))}

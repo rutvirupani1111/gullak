@@ -11,7 +11,7 @@ export default async function L({ children, params }: { children: React.ReactNod
   const row = await admin((q) => q.one("select name, palette, initial, is_demo from shops where id = $1", [s.id]));
   return (
     <div style={{ minHeight: "100dvh" }}>
-      {row!.is_demo && <div className="demo-ribbon"><div>Demo shop · resets in 24 hours · Staff PIN 1234</div></div>}
+      {row!.is_demo && <div className="demo-ribbon"><div>Demo shop • resets in 24 hours • Staff PIN 1234</div></div>}
       <OwnerNav slug={s.slug} name={row!.name} />
       {children}
     </div>

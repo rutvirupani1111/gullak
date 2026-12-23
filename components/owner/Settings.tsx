@@ -61,11 +61,13 @@ export default function Settings({ d }: { d: { shop: Shop; keys: Key[] } }) {
 
         <fieldset className="kraftp" style={{ padding: 16, boxShadow: "4px 5px 0 var(--ink)" }}>
           <legend className="f-serif" style={{ fontWeight: 700, fontSize: 18, background: "var(--kraft)", padding: "0 6px", border: "2px solid var(--ink)" }}>Customer language</legend>
-          <p style={{ marginTop: 0 }}>The language your customer page opens in. Customers can still switch it.</p>
+          <p style={{ marginTop: 0 }}>The language your customer page opens in. Customers can still switch to हिंदी, Hinglish or English on the page.</p>
+          {/* only the two choices the customer page really opens in: a shop saved as Hindi has always opened in Hinglish */}
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            {[["hi", "हिंदी"], ["hinglish", "Hinglish"], ["en", "English"]].map(([k, l]) => (
-              <button key={k} type="button" className={"plate small " + (s.language === k ? "" : "ghost")} aria-pressed={s.language === k} onClick={() => s.language !== k && save({ language: k }, "Language")}>{l}</button>
-            ))}
+            {[["hinglish", "Hinglish"], ["en", "English"]].map(([k, l]) => {
+              const on = k === "en" ? s.language === "en" : s.language !== "en";
+              return <button key={k} type="button" className={"plate small " + (on ? "" : "ghost")} aria-pressed={on} onClick={() => !on && save({ language: k }, "Language")}>{l}</button>;
+            })}
           </div>
         </fieldset>
 

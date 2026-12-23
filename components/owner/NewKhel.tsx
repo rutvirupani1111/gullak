@@ -46,7 +46,7 @@ export default function NewKhel({ shop, last }: { shop: { id: string; slug: stri
               <Label palette={shop.palette} initial={shop.initial} seed={x.key + shop.slug} title={x.hi} pattern={i * 3 + 1} />
             </div>
             <b style={{ display: "block", marginTop: 8 }}>{x.name}</b>
-            <span style={{ fontSize: 14 }}>{x.days} days · {x.prizes.length} prizes</span>
+            <span style={{ fontSize: 14 }}>{x.days} days • {x.prizes.length} prizes</span>
           </button>
         ))}
       </div>

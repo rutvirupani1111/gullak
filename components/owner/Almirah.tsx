@@ -217,7 +217,7 @@ export default function Almirah({ slug, d }: { slug: string; d: D }) {
       <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "end", justifyContent: "space-between" }}>
         <div style={{ minWidth: 0 }}>
           <h1 className="f-display wrap-any" style={{ fontSize: "clamp(30px, 7vw, 44px)", margin: 0, lineHeight: 1.05 }}>{c.name}</h1>
-          <p className="f-serif" style={{ margin: "4px 0 0", fontWeight: 500 }}>Prizes and odds · <b style={{ color: c.status === "live" ? "var(--paan)" : "var(--clay-deep)" }}>{STATUS[c.status]}</b></p>
+          <p className="f-serif" style={{ margin: "4px 0 0", fontWeight: 500 }}>Prizes and odds • <b style={{ color: c.status === "live" ? "var(--paan)" : "var(--clay-deep)" }}>{STATUS[c.status]}</b></p>
           {(c.status === "live" || c.status === "paused") && daysLeftOf(c.ends_at) <= 3 && (
             <p style={{ margin: "4px 0 0", fontWeight: 800, color: WARN }}>
               {daysLeftOf(c.ends_at) <= 1 ? "Today is this game's last day." : daysLeftOf(c.ends_at) === 2 ? "Tomorrow is this game's last day." : `This game's last day is ${dayWords(lastDayOf(c.ends_at))}.`}{" "}

@@ -70,7 +70,7 @@ export default function CalendarWall({ shopId, slug, today, d: initial, campaign
       <div style={{ display: "flex", flexWrap: "wrap", gap: 10, justifyContent: "space-between", alignItems: "end" }}>
         <div>
           <h1 className="f-display" style={{ fontSize: "clamp(30px, 7vw, 44px)", margin: 0 }}>Stats</h1>
-          <Help en="Bigger dots mean more plays that day. Tap a day to see its numbers." />
+          <Help en="Your shop's scans, plays and prizes given, day by day." />
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <button className={"plate small " + (table ? "" : "ghost")} aria-pressed={table} onClick={() => setTable(!table)}>{table ? "Show calendar" : "Show table"}</button>
@@ -111,7 +111,7 @@ export default function CalendarWall({ shopId, slug, today, d: initial, campaign
             {/* printed header plate: the range on the sheet and its totals, stacked on a phone */}
             <div style={{ background: "var(--press-red)", color: "var(--newsprint)", padding: "10px 14px", display: "flex", flexWrap: "wrap", gap: "2px 14px", justifyContent: "space-between", alignItems: "baseline", borderBottom: "3px solid var(--ink)" }}>
               <span className="f-serif" style={{ fontSize: 22, fontWeight: 700 }}>{fmt(start)} to {fmt(today)}</span>
-              <span style={{ fontWeight: 700 }}>{sheetPlays.toLocaleString("en-IN")} plays · {sheetGiven.toLocaleString("en-IN")} given</span>
+              <span style={{ fontWeight: 700 }}>{sheetPlays.toLocaleString("en-IN")} plays • {sheetGiven.toLocaleString("en-IN")} given</span>
             </div>
             {open ? (
               <DayPage day={byDay.get(open)} date={open} fresh={d.newVsOld.find((x) => x.day === open)} onBack={() => setOpen(null)} />

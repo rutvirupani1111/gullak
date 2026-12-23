@@ -116,7 +116,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" | "recover" }) {
         {err && <p role="alert" style={{ color: "var(--press-red)", fontWeight: 700, margin: 0 }}>{err}</p>}
         <button className="plate red" disabled={busy}>{busy ? "..." : mode === "login" ? "Log in" : mode === "signup" ? "Create account" : "Change password"}</button>
         <p style={{ margin: 0, fontSize: 14 }}>
-          {mode === "login" ? <><a className="tap" href="/signup">Create an account</a> · <a className="tap" href="/recover">Forgot password?</a></> : <a className="tap" href="/login">Have an account? Log in</a>} · <a className="tap" href="/demo">Try the demo</a>
+          {mode === "login" ? <><a className="tap" href="/signup">Create an account</a> • <a className="tap" href="/recover">Forgot password?</a></> : <a className="tap" href="/login">Have an account? Log in</a>} • <a className="tap" href="/demo">Try the demo</a>
         </p>
       </form>
     </main>
@@ -124,7 +124,8 @@ export function AuthForm({ mode }: { mode: "login" | "signup" | "recover" }) {
 }
 
 export function SetupForm() {
-  const [s, setS] = useState({ name: "", name_local: "", address: "", city: "", language: "hi", palette: "haldi-press-red", initial: "", slug: "" });
+  // a new shop's customer page opens in Hinglish, the language it really shows; English can be picked later in Settings
+  const [s, setS] = useState({ name: "", name_local: "", address: "", city: "", language: "hinglish", palette: "haldi-press-red", initial: "", slug: "" });
   const [k, setK] = useState({ face: "round", head: "topi", stache: "handlebar", specs: false, prop: "kettle" });
   const [avail, setAvail] = useState<boolean | null>(null);
   const [err, setErr] = useState<string | null>(null);

@@ -88,7 +88,7 @@ export default function Thaila({ shopId, days, list, demo }: { shopId: string; d
                 <p className="f-chalk wrap-any" style={{ fontSize: 22, margin: "0 0 2px" }}>{r.name || "Customer"}</p>
                 <p className="f-mono" style={{ margin: 0, fontSize: 15 }}>{r.masked}</p>
                 <p style={{ margin: "8px 0 0", fontSize: 14, lineHeight: 1.45 }}>
-                  Last visit: <b>{r.lastDay ? ago(r.lastDay) : "never"}</b> · {r.visits} {r.visits === 1 ? "visit" : "visits"}<br />
+                  Last visit: <b>{r.lastDay ? ago(r.lastDay) : "never"}</b> • {r.visits} {r.visits === 1 ? "visit" : "visits"}<br />
                   Last prize: <b>{r.lastPrize ?? "none"}</b>
                 </p>
                 {recent && <p style={{ margin: "8px 0 0", fontWeight: 800, color: "var(--paan)" }}>Sent {ago(r.sentAt)}</p>}

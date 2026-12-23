@@ -190,7 +190,7 @@ function Thappa({ me, setCount, logout }: { me: { name: string; shop: { slug: st
   }, [scan]);
 
   const exp = look?.coupon && new Date(look.coupon.expiresAt);
-  const sep = " · ";
+  const sep = " • ";
   return (
     // while the Undo bar is up, the page keeps room under it so "Next coupon" is never hidden behind the bar
     <main style={{ minHeight: "100dvh", background: "#6E4423 repeating-linear-gradient(90deg, rgba(0,0,0,.09) 0 2px, transparent 2px 60px)", padding: stamped?.open ? "12px 16px 120px" : "12px 16px 40px" }}>
@@ -206,7 +206,7 @@ function Thappa({ me, setCount, logout }: { me: { name: string; shop: { slug: st
         {!look && (
           <div className="rise">
             <p style={{ color: "#F5E9CF", textAlign: "center", margin: "0 0 12px", lineHeight: 1.4, fontSize: 18, fontWeight: 700 }}>
-              Type the 7-letter code from the customer&apos;s phone, or scan their QR.
+              Type the code from the customer&apos;s phone, or scan their QR.
             </p>
             <div style={{ display: "flex", gap: 6, justifyContent: "center" }}>
               {boxes.map((b, i) => (

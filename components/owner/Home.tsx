@@ -162,7 +162,7 @@ export default function Home({ d }: { d: D }) {
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 10, gap: 6 }}>
                 <div style={{ minWidth: 0 }}>
                   <b className="wrap-any">{c.name}</b>
-                  <div style={{ fontSize: 14 }}>{GAME[c.game]} · <span style={{ fontWeight: 800, color: c.status === "live" ? "var(--paan)" : undefined }}>{ST[c.status]}</span></div>
+                  <div style={{ fontSize: 14 }}>{GAME[c.game]} • <span style={{ fontWeight: 800, color: c.status === "live" ? "var(--paan)" : undefined }}>{ST[c.status]}</span></div>
                   {(() => { const e = endLine(c); return e && <div style={{ fontSize: 14, fontWeight: e.warn ? 800 : 500, color: e.warn ? "#7A1410" : undefined }}>{e.text}</div>; })()}
                 </div>
                 {c.status !== "live" && c.status !== "ended" && <button className="plate small paan" onClick={() => act(c.id, "publish")}>Start</button>}

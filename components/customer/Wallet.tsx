@@ -129,8 +129,8 @@ export default function Wallet({ initial }: { initial: WalletCoupon[] }) {
                   </div>
                   <span className="wrap-any">{c.shop.name}</span>
                   <span style={{ fontSize: 14 }}>
-                    {leftText(c.expiresAt, now, lang)} · <span className="f-mono" style={{ fontWeight: 700 }}>{formatCode(c.code)}</span>
-                    {c.minBill > 0 && <> · {t("minBill")} ₹{c.minBill / 100}</>}
+                    {leftText(c.expiresAt, now, lang)} • <span className="f-mono" style={{ fontWeight: 700 }}>{formatCode(c.code)}</span>
+                    {c.minBill > 0 && <> • {t("minBill")} ₹{c.minBill / 100}</>}
                   </span>
                   <a className="plate red" href={`/w/${c.id}`} style={{ justifySelf: "start", marginTop: 6 }}>{t("show")}</a>
                 </li>
@@ -145,7 +145,7 @@ export default function Wallet({ initial }: { initial: WalletCoupon[] }) {
             <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 8 }}>
               {past.map((c) => (
                 <li key={c.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, padding: "8px 12px", background: "#F5E9CF", border: "2px solid rgba(28,18,16,.4)", color: "#4a3a33" }}>
-                  <span className="wrap-any"><Amt text={label(c)} /> · {c.shop.name}</span>
+                  <span className="wrap-any"><Amt text={label(c)} /> • {c.shop.name}</span>
                   <span style={{ flex: "none", fontWeight: 800, fontSize: 13, color: "var(--press-red)" }}>{c.status === "redeemed" ? t("given") : t("expired")}</span>
                 </li>
               ))}
