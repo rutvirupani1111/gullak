@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Keeper, Label, Bulbs } from "@/components/art";
 import { pal } from "@/lib/art";
 import { api, Help } from "./Small";
+import { dayWords, daysLeftOf, lastDayOf, startDates } from "@/lib/time";
 
 type D = {
   shop: { id: string; slug: string; name: string; name_local: string | null; address: string; city: string; palette: string; initial: string; keeper: { face: string; head: string; stache: string; specs: boolean; prop: string }; is_demo: boolean };
@@ -14,6 +15,18 @@ type D = {
 };
 const ST: Record<string, string> = { live: "Live", paused: "Paused", draft: "Draft", ended: "Ended" };
 const GAME: Record<string, string> = { chakri: "Spin wheel", patti: "Scratch card", toss: "Coin toss" };
+/** When a game stops, in words: drafts count their days from Start, and the last 3 days are a warning. */
+function endLine(c: { status: string; starts_at: string; ends_at: string }): { text: string; warn: boolean } | null {
+  if (c.status === "draft") {
+    const days = Math.max(1, Math.round((new Date(c.ends_at).getTime() - new Date(c.starts_at).getTime()) / 86400000));
+    return { text: `Runs ${days} ${days === 1 ? "day" : "days"} once started`, warn: false };
+  }
+  const left = daysLeftOf(c.ends_at);
+  if (c.status === "ended") return left <= 0 ? { text: `Ended ${dayWords(lastDayOf(c.ends_at))}`, warn: false } : null;
+  if (left <= 1) return { text: "Ends tonight", warn: true };
+  if (left <= 3) return { text: `Ends in ${left} days`, warn: true };
+  return { text: `Until ${dayWords(lastDayOf(c.ends_at))}`, warn: false };
+}
 type Step = { key: string; done: boolean; title: string; en: string; href: string; cta: string; onGo?: () => void };
 
 export default function Home({ d }: { d: D }) {
@@ -40,7 +53,7 @@ export default function Home({ d }: { d: D }) {
     const prev = camps;
     const was = camps.find((c) => c.id === id)!.status;
     const wasLive = camps.find((c) => c.status === "live" && c.id !== id)?.id ?? null;
-    setCamps((cs) => cs.map((c) => (c.id === id ? { ...c, status: action === "publish" ? "live" : action === "pause" ? "paused" : "ended" } : action === "publish" && c.status === "live" ? { ...c, status: "paused" } : c)));
+    setCamps((cs) => cs.map((c) => (c.id === id ? { ...c, ...(action === "publish" ? startDates(c) : {}), status: action === "publish" ? "live" : action === "pause" ? "paused" : "ended" } : action === "publish" && c.status === "live" ? { ...c, status: "paused" } : c)));
     const r = await api(`/api/v1/campaigns/${id}/status`, "POST", { action });
     if (!r.ok) {
       setCamps(prev);
@@ -145,7 +158,11 @@ export default function Home({ d }: { d: D }) {
                 <Label palette={d.shop.palette} initial={d.shop.initial} seed={c.id} title={GAME[c.game]} pattern={i * 3} />
               </a>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 10, gap: 6 }}>
-                <div style={{ minWidth: 0 }}><b className="wrap-any">{c.name}</b><div style={{ fontSize: 14 }}>{GAME[c.game]} · <span style={{ fontWeight: 800, color: c.status === "live" ? "var(--paan)" : undefined }}>{ST[c.status]}</span></div></div>
+                <div style={{ minWidth: 0 }}>
+                  <b className="wrap-any">{c.name}</b>
+                  <div style={{ fontSize: 14 }}>{GAME[c.game]} · <span style={{ fontWeight: 800, color: c.status === "live" ? "var(--paan)" : undefined }}>{ST[c.status]}</span></div>
+                  {(() => { const e = endLine(c); return e && <div style={{ fontSize: 14, fontWeight: e.warn ? 800 : 500, color: e.warn ? "#7A1410" : undefined }}>{e.text}</div>; })()}
+                </div>
                 {c.status !== "live" && c.status !== "ended" && <button className="plate small paan" onClick={() => act(c.id, "publish")}>Start</button>}
                 {c.status === "live" && <button className="plate small ghost" onClick={() => act(c.id, "pause")}>Pause</button>}
               </div>

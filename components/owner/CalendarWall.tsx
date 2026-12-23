@@ -158,7 +158,7 @@ export default function CalendarWall({ shopId, slug, today, d: initial, campaign
               </div>
             ))}
             <span />
-            {Array.from({ length: 24 }, (_, h) => <span key={h} style={{ fontSize: 12, whiteSpace: "nowrap", overflow: "visible" }}>{h % 6 === 0 ? minuteLabel(h * 60) : ""}</span>)}
+            {Array.from({ length: 24 }, (_, h) => <span key={h} style={{ fontSize: 13, whiteSpace: "nowrap", overflow: "visible" }}>{h % 6 === 0 ? minuteLabel(h * 60) : ""}</span>)}
           </div>
         </div>
         <p style={{ margin: "18px 0 6px", fontWeight: 700 }}>{fmt(d.from)} to {fmt(d.to)}</p>
@@ -212,7 +212,7 @@ function DayPage({ day, date, fresh, onBack }: { day?: Day; date: string; fresh?
           </svg>
         ))}
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", fontSize: 12, marginTop: 2 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", fontSize: 13, marginTop: 2 }}>
         {[0, 6, 12, 18].map((h) => <span key={h}>{minuteLabel(h * 60)}</span>)}
       </div>
 

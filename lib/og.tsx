@@ -195,7 +195,7 @@ export function shopWords(s: StallShop, comeback: boolean) {
   const head = comeback ? "Aapke liye ek khel wapas" : "Scan karo, khelo, jeeto";
   const en = comeback ? `A game is waiting for you at ${s.name}.` : "Scan the QR at the shop, play a sealed game and win a coupon.";
   const local = drawableDevanagari(s.name_local) ? s.name_local! : null;
-  return { head, en, local, list: [head, en, s.name, s.city, s.initial, local ?? "", "Dukaan ka khel, counter ka thappa", "wapas aao"] };
+  return { head, en, local, list: [head, en, s.name, s.city, s.initial, local ?? "", "Scan-and-win coupons", "wapas aao"] };
 }
 
 export function ShopCard({ shop, comeback }: { shop: StallShop; comeback: boolean }) {
@@ -237,7 +237,7 @@ export function ShopCard({ shop, comeback }: { shop: StallShop; comeback: boolea
           </div>
           <span style={{ fontWeight: 600, fontSize: 25, lineHeight: 1.3, marginTop: 26, opacity: 0.85 }}>{w.en}</span>
         </div>
-        <Brand color={INK} label="Dukaan ka khel, counter ka thappa" />
+        <Brand color={INK} label="Scan-and-win coupons" />
       </div>
     </div>
   );

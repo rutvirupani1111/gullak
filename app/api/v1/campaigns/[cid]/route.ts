@@ -23,7 +23,7 @@ export const PATCH = route<{ params: Promise<{ cid: string }> }>(async (req, { p
     const [y, m, d] = ends_on.split("-").map(Number);
     const end = localDayStart(y, m - 1, d + 1);
     if (!(end.getTime() > Date.now() && end > new Date(c.starts_at) && end.getTime() < Date.now() + 366 * 86400000))
-      return fail(400, "bad_end", "Khatam hone ki taareekh aaj ke baad aur ek saal ke andar honi chahiye.", "The last day must be after today and within a year.");
+      return fail(400, "bad_end", "Aakhri din aaj ya uske baad, aur ek saal ke andar hona chahiye.", "The last day must be today or later, and within a year.");
     b.ends_at = end;
   }
   if (here) await withShop(shop.id, (q) => q.query("update shops set lat = $2, lng = $3 where id = $1", [shop.id, here.lat, here.lng]));

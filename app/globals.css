@@ -186,6 +186,8 @@ input.tog:focus-visible { outline: 2px solid var(--haldi); outline-offset: 2px; 
 .lane-parapet { position: absolute; left: 0; right: 0; bottom: 0; height: 26px; background: #8E9B94; border-top: 3px solid var(--ink); z-index: 3; }
 .parapet-gullak { position: absolute; right: max(16px, calc(50% - 520px)); bottom: 22px; transform-origin: 50% 90%; animation: gkWob .45s var(--spring-soft) 1.95s both; }
 .parapet-coin { position: absolute; right: calc(max(16px, calc(50% - 520px)) + 34px); bottom: 104px; width: 24px; height: 24px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #FFE6A0, #F4B400 60%, #C8962E); border: 2.5px solid var(--ink); animation: coinDrop 1.6s var(--ease-hero) .5s both; }
+/* on a narrow screen the coin's flight would cross the buttons, so it stays home */
+@media (max-width: 899px) { .parapet-coin { display: none; } }
 @keyframes coinDrop { 0% { transform: translate(-160px, -260px) rotate(0); opacity: 0 } 15% { opacity: 1 } 80% { transform: translate(0, 0) rotate(540deg); opacity: 1 } 100% { transform: translate(0, 22px) rotate(540deg) scaleY(.2); opacity: 0 } }
 @keyframes gkWob { 0% { transform: rotate(0) } 25% { transform: rotate(8deg) } 50% { transform: rotate(-6deg) } 75% { transform: rotate(3deg) } 100% { transform: rotate(0) } }
 .kite { animation: kiteSway 5s ease-in-out infinite alternate; }

@@ -62,3 +62,20 @@ export function whenLabel(iso: string | Date, now = new Date()) {
   const p = localParts(new Date(iso));
   return localDay(new Date(iso)) === localDay(now) ? minuteLabel(p.minute) : `${p.d} ${MON[p.m]}, ${minuteLabel(p.minute)}`;
 }
+
+/** A game stops at the midnight (shop time) after its last day; this is that last day as YYYY-MM-DD. */
+export const lastDayOf = (endsAt: string | Date) => localDay(new Date(new Date(endsAt).getTime() - 1));
+/** "27 Dec" for a YYYY-MM-DD day, with the year when it is not this year. */
+export function dayWords(day: string) {
+  const [y, m, d] = day.split("-").map(Number);
+  return `${d} ${MON[m - 1]}${y !== localParts().y ? ` ${y}` : ""}`;
+}
+/** Whole days until a game stops, counting today: 1 means it stops tonight. */
+export const daysLeftOf = (endsAt: string | Date) => Math.ceil((new Date(endsAt).getTime() - Date.now()) / 86400000);
+/** The dates Start gives a game, as the server sets them: a draft's days count from now, a paused game gets at least a week more. */
+export function startDates(c: { status: string; starts_at: string; ends_at: string }, now = Date.now()) {
+  const s0 = new Date(c.starts_at).getTime(), e0 = new Date(c.ends_at).getTime();
+  return c.status === "draft"
+    ? { starts_at: new Date(now).toISOString(), ends_at: new Date(now + Math.max(e0 - s0, 86400000)).toISOString() }
+    : { starts_at: new Date(Math.min(s0, now)).toISOString(), ends_at: new Date(Math.max(e0, now + 7 * 86400000)).toISOString() };
+}

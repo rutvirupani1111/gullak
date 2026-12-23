@@ -10,7 +10,7 @@ import { Chakri, Patti, Toss, type PlayResult } from "./Games";
 import { originOf, prizeBurst, warmBurst } from "@/lib/burst";
 
 type Shop = { slug: string; name: string; name_local: string | null; address: string; city: string; palette: string; initial: string; keeper: KeeperT; is_demo: boolean; pub: string; kv: number; language: string };
-type Prize = { id: string; label_hi: string; label_en: string; kind: string; tier: number; remaining: number | null; total: number | null; pct: number };
+type Prize = { id: string; label_hi: string; label_en: string; kind: string; tier: number; minBill?: number; remaining: number | null; total: number | null; pct: number };
 type Ready = {
   eligible: boolean; reason?: string; nextPlayAt?: string; visitN: number; bonus?: string;
   campaign: { id: string; game: "chakri" | "patti" | "toss"; title_hi: string; title_en: string; period: string; open_minute: number; close_minute: number; live_qr_required: boolean; geofence_m?: number | null } | null;
@@ -39,6 +39,10 @@ const T = {
   rules: { hi: "नियम और असली चांस", hinglish: "Niyam aur asli odds", en: "Rules and real odds" },
   left: { hi: "बचे", hinglish: "bache", en: "left" },
   always: { hi: "हमेशा मिलता है", hinglish: "hamesha milta hai", en: "never runs out" },
+  minBill: { hi: "कम से कम बिल", hinglish: "kam se kam bill", en: "min bill" },
+  hit1: { hi: "1 निशाना चाहिए", hinglish: "1 nishaana chahiye", en: "needs 1 hit" },
+  hit3: { hi: "3 निशाने चाहिए", hinglish: "3 nishaane chahiye", en: "needs 3 hits" },
+  tossOdds: { hi: "ये चांस 3 निशानों पर हैं।", hinglish: "Yeh odds 3 nishaanon par hain.", en: "Odds shown are for 3 hits." },
   liveQr: { hi: "काउंटर वाले फ़ोन का QR स्कैन करो।", hinglish: "Counter wale phone ka QR scan karo.", en: "Scan the QR on the counter phone." },
   rate: { hi: "इस नेटवर्क से बहुत खेल हो गए। थोड़ी देर बाद आना।", hinglish: "Is network se bahut khel ho gaye. Thodi der baad aana.", en: "Too many plays from this network. Come back a little later." },
   unverified: { hi: "मोहर यहाँ जाँच नहीं पाए। काउंटर पर जाँच होगी।", hinglish: "Mohar jaanch nahi paaye. Counter par dikhao, wahan jaanch hogi.", en: "Could not check the seal here. Staff will check it at the counter." },
@@ -350,7 +354,7 @@ export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?
             {lang === "hi" && shop.name_local ? shop.name_local : shop.name}
           </h1>
           <p className="f-serif" style={{ textAlign: "center", margin: 0, color: dusk ? "#E2CDA2" : "var(--fg)", fontWeight: 500 }}>
-            {c ? (lang === "hi" ? c.title_hi : c.title_en) : " "}
+            {(c && (lang === "en" ? c.title_en || c.title_hi : c.title_hi || c.title_en)) || " "}
           </p>
 
           <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) clamp(96px, 30vw, 128px)", gap: 10, alignItems: "end", marginTop: 14 }}>
@@ -364,9 +368,12 @@ export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?
                     <span style={{ textDecoration: pz.remaining === 0 ? "line-through" : undefined, minWidth: 0, overflowWrap: "anywhere" }}><Amt text={prizeName(pz)} /></span>
                     <span style={{ whiteSpace: "nowrap", flex: "none", color: "#F4B400" }}>{pz.pct}%</span>
                   </div>
-                  <div style={{ fontSize: 14, opacity: 0.75 }}>{pz.remaining !== null ? `${pz.remaining} ${t("left")}` : t("always")}</div>
+                  <div style={{ fontSize: 14, opacity: 0.75 }}>
+                    {[pz.remaining !== null ? `${pz.remaining} ${t("left")}` : t("always"), pz.minBill ? `${t("minBill")} ₹${pz.minBill / 100}` : "", c?.game === "toss" && pz.tier > 1 ? t(pz.tier >= 3 ? "hit3" : "hit1") : ""].filter(Boolean).join(" · ")}
+                  </div>
                 </div>
               ))}
+              {c?.game === "toss" && ready?.prizes.some((pz) => pz.tier > 1) && <p style={{ fontSize: 14, opacity: 0.75, margin: "6px 0 0" }}>{t("tossOdds")}</p>}
             </div>
             <Keeper k={shop.keeper} apron={p.b} size={128} wave className="keeper-in" style={{ width: "100%", height: "auto" }} />
           </div>
@@ -424,6 +431,7 @@ export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?
                     )}
                     <p style={{ margin: 0, fontWeight: 800, fontSize: 17 }}>{result.outcome === "win" ? t("winTitle") : t("smallTitle")}</p>
                     <p className="f-display" style={{ fontSize: 28, margin: "2px 0 0", color: "var(--press-red)", overflowWrap: "anywhere" }}><Amt text={prizeName(result.prize)} /></p>
+                    {result.prize.minBill > 0 && <p style={{ margin: "6px 0 0", fontWeight: 700 }}>{t("minBill")} ₹{result.prize.minBill / 100}</p>}
                     <p style={{ margin: "8px auto 14px", maxWidth: 340 }}>{t("won")}</p>
                   </>
                 ) : (
@@ -454,7 +462,7 @@ export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?
           <button ref={gullakRef} aria-label={`${t("wallet")} (${count})`} onClick={() => (location.href = "/w")} tabIndex={away ? -1 : undefined} aria-hidden={away ? true : undefined}
             style={{ position: "fixed", right: 12, bottom: "max(12px, env(safe-area-inset-bottom))", width: 56, height: 56, background: "none", border: 0, padding: 0, zIndex: 50, viewTransitionName: "gullak", opacity: away ? 0 : 1, transform: away ? "translateY(24px)" : "none", pointerEvents: away ? "none" : undefined, transition: "opacity .25s, transform .35s var(--spring-soft)" } as React.CSSProperties}>
             <GullakArt size={56} />
-            <span className="f-mono" style={{ position: "absolute", top: -4, right: -4, minWidth: 24, height: 24, borderRadius: 12, background: "var(--press-red)", color: "#fff", border: "2px solid var(--ink)", fontWeight: 700, fontSize: 13, display: "grid", placeItems: "center" }}>{count}</span>
+            {count > 0 && <span className="f-mono" style={{ position: "absolute", top: -4, right: -4, minWidth: 24, height: 24, borderRadius: 12, background: "var(--press-red)", color: "#fff", border: "2px solid var(--ink)", fontWeight: 700, fontSize: 13, display: "grid", placeItems: "center" }}>{count}</span>}
           </button>
         );
       })()}

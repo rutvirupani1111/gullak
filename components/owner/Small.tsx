@@ -5,10 +5,16 @@ import { Keeper, Label } from "@/components/art";
 import { PALETTES, pal } from "@/lib/art";
 import { FACES, HEADS, PROPS, STACHES } from "@/lib/keeper";
 
-export async function api(url: string, method: string, body?: unknown, headers: Record<string, string> = {}) {
-  const r = await fetch(url, { method, headers: { "content-type": "application/json", ...headers }, body: body === undefined ? undefined : JSON.stringify(body) });
-  const d = await r.json().catch(() => ({}));
-  return { ok: r.ok, status: r.status, d };
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function api(url: string, method: string, body?: unknown, headers: Record<string, string> = {}): Promise<{ ok: boolean; status: number; d: any }> {
+  try {
+    const r = await fetch(url, { method, headers: { "content-type": "application/json", ...headers }, body: body === undefined ? undefined : JSON.stringify(body) });
+    const d = await r.json().catch(() => ({}));
+    return { ok: r.ok, status: r.status, d };
+  } catch {
+    // no network: the caller shows its own "Not saved" and puts the screen back, as for any failed save
+    return { ok: false, status: 0, d: { message_en: "No network. Not saved. Try again." } };
+  }
 }
 
 /** Owner navigation in plain words: each item says what the page is for, so nobody has to guess.
@@ -101,7 +107,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" | "recover" }) {
         {mode === "signup" && <label className="field">Your name<input value={f.name} onChange={set("name")} required autoComplete="name" /></label>}
         <label className="field">Email or phone<input value={f.login} onChange={set("login")} required autoComplete="username" /></label>
         {mode === "recover" && <label className="field">Recovery code<input value={f.code} onChange={set("code")} required className="f-mono" /></label>}
-        <label className="field">{mode === "recover" ? "New password" : "Password"} {mode !== "login" && <small>(at least 8 characters)</small>}<input type="password" value={f.password} onChange={set("password")} required minLength={mode === "login" ? 1 : 8} autoComplete={mode === "login" ? "current-password" : "new-password"} /></label>
+        <label className="field">{mode === "recover" ? "New password" : "Password"} {mode !== "login" && <span style={{ fontSize: 14, fontWeight: 500 }}>(at least 8 characters)</span>}<input type="password" value={f.password} onChange={set("password")} required minLength={mode === "login" ? 1 : 8} autoComplete={mode === "login" ? "current-password" : "new-password"} /></label>
         {err && <p role="alert" style={{ color: "var(--press-red)", fontWeight: 700, margin: 0 }}>{err}</p>}
         <button className="plate red" disabled={busy}>{busy ? "..." : mode === "login" ? "Log in" : mode === "signup" ? "Create account" : "Change password"}</button>
         <p style={{ margin: 0, fontSize: 14 }}>
@@ -196,7 +202,7 @@ export function PaletteSwatches({ value, onPick }: { value: string; onPick: (key
           <span aria-hidden="true" style={{ height: 46, border: "2.5px solid var(--ink)", background: v.a, position: "relative", boxShadow: value === key ? "0 0 0 3px var(--haldi), 3px 3px 0 var(--ink)" : "3px 3px 0 var(--ink)", transform: value === key ? "translateY(-3px)" : "none", transition: "transform .3s var(--spring-snap)" }}>
             <span style={{ position: "absolute", right: 5, bottom: 5, width: 18, height: 18, borderRadius: 9, background: v.b, border: "2px solid var(--ink)" }} />
           </span>
-          <span style={{ fontSize: 12, fontWeight: value === key ? 800 : 600, lineHeight: 1.15, textAlign: "center" }}>{v.name}</span>
+          <span style={{ fontSize: 13, fontWeight: value === key ? 800 : 600, lineHeight: 1.15, textAlign: "center" }}>{v.name}</span>
         </button>
       ))}
     </div>

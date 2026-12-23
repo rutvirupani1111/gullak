@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: { params: Promise<{ token: st
   const open = !g ? null : g.used || g.kept || new Date(g.expires_at) < new Date();
   const title = !g ? "Shagun ka lifafa" : open ? "Lifafa khul chuka" : `${g.name} ka lifafa`;
   const description = !g
-    ? "Gullak: dukaan ka khel, counter ka thappa."
+    ? "Gullak: scan-and-win coupons for small shops."
     : open
       ? `Yeh lifafa istemaal ho chuka. ${g.name}, ${g.city}.`
       : `Ek muft khel, sirf ${g.name}, ${g.city} par. One free game, only at this shop.`;

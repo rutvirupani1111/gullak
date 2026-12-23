@@ -6,7 +6,7 @@ import { api, Help } from "./Small";
 import { GameProp } from "./GameProp";
 import { Amt } from "@/components/art";
 import { rupees } from "@/lib/art";
-import { minuteLabel } from "@/lib/time";
+import { dayWords, daysLeftOf, lastDayOf, localDay, localDayStart, minuteLabel, startDates } from "@/lib/time";
 
 type Prize = { id: string; label_hi: string; label_en: string; kind: string; cost_paise: number; weight: number; tier: number; total_stock: number | null; remaining: number | null; daily_cap: number | null; active: boolean; version: number };
 type Camp = { id: string; name: string; title_hi: string | null; title_en: string | null; status: string; game: string; starts_at: string; ends_at: string; open_minute: number; close_minute: number; play_period: string; daily_budget_paise: number; live_qr_required: boolean; strict_skill: boolean; geofence_m: number | null; version: number };
@@ -78,7 +78,8 @@ export default function Almirah({ slug, d }: { slug: string; d: D }) {
     toastT.current = setTimeout(() => setToast(null), 6000);
   }
 
-  async function sendWeights(list: { id: string; weight: number }[], prev: { id: string; weight: number }[] | null, quiet = false) {
+  /** prev: the odds the server still has. A failed save puts them back on screen, and Undo after a good save returns to them. */
+  async function sendWeights(list: { id: string; weight: number }[], prev: { id: string; weight: number }[] | null, quiet = false): Promise<boolean> {
     const r = await api(`/api/v1/campaigns/${c.id}/weights`, "PATCH", { weights: list }, { "If-Match": String(versionRef.current) });
     if (r.ok) {
       setVersion(r.d.version);
@@ -86,12 +87,19 @@ export default function Almirah({ slug, d }: { slug: string; d: D }) {
       setPrizes((ps) => ps.map((p) => (list.some((x) => x.id === p.id) ? { ...p, version: p.version + 1 } : p)));
       if (!quiet && prev) flash("Odds saved.", () => {
         setPrizes((ps) => ps.map((p) => ({ ...p, weight: prev.find((x) => x.id === p.id)?.weight ?? p.weight })));
-        sendWeights(prev, null, true).then(() => flash("Changed back."));
+        sendWeights(prev, list, true).then((ok) => ok && flash("Changed back."));
       });
-    } else if (r.status === 409) {
-      setConflict({ mine: prizes, theirs: r.d.current });
+      return true;
+    }
+    if (r.status === 409) {
+      setConflict({ mine: prizesRef.current, theirs: r.d.current });
       setVersion(r.d.version ?? versionRef.current);
-    } else flash(r.d.message_en || "Not saved. Try again.");
+      return false;
+    }
+    // not saved: the wheel and the numbers go back to the odds that are really in use
+    if (prev) setPrizes((ps) => ps.map((p) => ({ ...p, weight: prev.find((x) => x.id === p.id)?.weight ?? p.weight })));
+    flash(`${r.d.message_en || "Not saved. Try again."}${prev ? " The odds are back to what customers see." : ""}`);
+    return false;
   }
 
   /** Optimistic: the jar and wheel move now, the server hears 400 ms after the last change. */
@@ -151,10 +159,12 @@ export default function Almirah({ slug, d }: { slug: string; d: D }) {
     if (floorIdx < 0 || isFloor(p)) return;
     const i = prizes.indexOf(p);
     const moved = prizes.map((x, k) => (k === i ? { ...x, weight: 0 } : k === floorIdx ? { ...x, weight: x.weight + p.weight } : x));
-    await sendWeights(moved.map((x) => ({ id: x.id, weight: x.weight })), null, true);
+    if (!(await sendWeights(moved.map((x) => ({ id: x.id, weight: x.weight })), null, true))) return;
     const r = await api(`/api/v1/prizes/${p.id}`, "PATCH", { active: false }, { "If-Match": String(p.version + 1) });
-    if (r.ok || r.status === 409) setPrizes(moved.filter((x) => x.id !== p.id));
-    flash(`${p.label_hi} removed. Its odds went to the small prize.`);
+    // the odds are saved either way; the rows keep the versions the save just gave them
+    const weightOf = (id: string) => moved.find((x) => x.id === id)?.weight;
+    setPrizes((ps) => ps.filter((x) => !(r.ok || r.status === 409) || x.id !== p.id).map((x) => ({ ...x, weight: weightOf(x.id) ?? x.weight })));
+    flash(r.ok || r.status === 409 ? `${p.label_hi} removed. Its odds went to the small prize.` : `${p.label_hi} is at 0% now, but it was not removed. Try again.`);
   }
 
   async function saveCamp(patch: Partial<Camp>) {
@@ -174,10 +184,29 @@ export default function Almirah({ slug, d }: { slug: string; d: D }) {
       if (b.ok) setVersion(b.d.version);
     });
   }
+  /** The last day, in shop time. The game stops at the midnight after it. */
+  async function saveEnd(day: string) {
+    const prevDay = lastDayOf(c.ends_at);
+    const [y, m, dd] = day.split("-").map(Number);
+    const r = await api(`/api/v1/campaigns/${c.id}`, "PATCH", { ends_on: day }, { "If-Match": String(versionRef.current) });
+    if (!r.ok) return flash(r.status === 409 ? "Someone else changed this game. Reload the page." : r.d.message_en || "Not saved. Try again.");
+    setVersion(r.d.version);
+    setC((x) => ({ ...x, ends_at: localDayStart(y, m - 1, dd + 1).toISOString() }));
+    // Undo works while the old last day is still today or later
+    const canUndo = prevDay >= localDay();
+    flash(`Last day saved: ${dayWords(day)}.`, canUndo ? async () => {
+      const [py, pm, pd] = prevDay.split("-").map(Number);
+      const b = await api(`/api/v1/campaigns/${c.id}`, "PATCH", { ends_on: prevDay }, { "If-Match": String(r.d.version) });
+      if (!b.ok) return flash(b.d.message_en || "Not changed back. Try again.");
+      setVersion(b.d.version);
+      setC((x) => ({ ...x, ends_at: localDayStart(py, pm - 1, pd + 1).toISOString() }));
+      flash("Changed back.");
+    } : undefined);
+  }
   async function status(action: "publish" | "pause" | "end") {
     const r = await api(`/api/v1/campaigns/${c.id}/status`, "POST", { action });
     if (!r.ok) return flash(r.d.message_en || "Not saved. Try again.");
-    setC({ ...c, status: action === "publish" ? "live" : action === "pause" ? "paused" : "ended" });
+    setC({ ...c, ...(action === "publish" ? startDates(c) : {}), status: action === "publish" ? "live" : action === "pause" ? "paused" : "ended" });
     setVersion((v) => v + 1);
     flash(action === "publish" ? "Game started. Customers now see this game." : action === "pause" ? "Game paused." : "Game ended.");
   }
@@ -189,6 +218,11 @@ export default function Almirah({ slug, d }: { slug: string; d: D }) {
         <div style={{ minWidth: 0 }}>
           <h1 className="f-display wrap-any" style={{ fontSize: "clamp(30px, 7vw, 44px)", margin: 0, lineHeight: 1.05 }}>{c.name}</h1>
           <p className="f-serif" style={{ margin: "4px 0 0", fontWeight: 500 }}>Prizes and odds · <b style={{ color: c.status === "live" ? "var(--paan)" : "var(--clay-deep)" }}>{STATUS[c.status]}</b></p>
+          {(c.status === "live" || c.status === "paused") && daysLeftOf(c.ends_at) <= 3 && (
+            <p style={{ margin: "4px 0 0", fontWeight: 800, color: WARN }}>
+              {daysLeftOf(c.ends_at) <= 1 ? "This game ends tonight." : `This game ends in ${daysLeftOf(c.ends_at)} days.`} <a className="tap" href="#last-day">Change the last day</a>
+            </p>
+          )}
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {c.status !== "live" && c.status !== "ended" && <button className="plate paan" onClick={() => status("publish")}>Start</button>}
@@ -309,6 +343,7 @@ export default function Almirah({ slug, d }: { slug: string; d: D }) {
             <select value={c.close_minute} onChange={(e) => saveCamp({ close_minute: Number(e.target.value) })}>{Array.from({ length: 24 }, (_, h) => <option key={h} value={(h + 1) * 60} disabled={(h + 1) * 60 === c.open_minute}>{h === 23 ? "Midnight" : minuteLabel((h + 1) * 60)}{(h + 1) * 60 < c.open_minute ? " (next day)" : ""}</option>)}</select>
             <small style={{ fontWeight: 500 }}>{c.close_minute < c.open_minute ? `Overnight: ${minuteLabel(c.open_minute)} to ${minuteLabel(c.close_minute)} the next day. A play after midnight counts for the day before.` : c.open_minute === 0 && c.close_minute === 1440 ? "Open all day." : `${minuteLabel(c.open_minute)} to ${minuteLabel(c.close_minute % 1440)}.`}</small>
           </label>
+          <EndField c={c} onSave={saveEnd} />
           <label className="field">How often a customer can play
             <select value={c.play_period} onChange={(e) => saveCamp({ play_period: e.target.value })}><option value="day">Once a day</option><option value="week">Once a week</option><option value="campaign">Once for this whole game</option></select>
           </label>
@@ -363,6 +398,34 @@ function GeofenceToggle({ on, onSet }: { on: boolean; onSet: (v: { geofence_m: n
       </label>
       <span style={{ fontSize: 14 }}>Turn it on while standing in the shop. It trusts the phone&apos;s location, which can be faked, so it only stops people far away; for big prizes also require the Live QR. Customers are asked for their location only when they press Play, and it is never stored.</span>
       {note && <span role="status" style={{ fontSize: 14, fontWeight: 700 }}>{note}</span>}
+    </div>
+  );
+}
+
+/** The game's last day. A draft counts its days from Start, so its date can be changed once it is live. */
+function EndField({ c, onSave }: { c: Camp; onSave: (day: string) => Promise<void> }) {
+  const last = lastDayOf(c.ends_at);
+  const [v, setV] = useState(last);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => setV(last), [last]);
+  if (c.status === "draft") {
+    const days = Math.max(1, Math.round((new Date(c.ends_at).getTime() - new Date(c.starts_at).getTime()) / 86400000));
+    return (
+      <div className="field" id="last-day">Last day
+        <span style={{ fontWeight: 500 }}>The game runs {days} {days === 1 ? "day" : "days"} from when you press Start. You can change its last day once it is live.</span>
+      </div>
+    );
+  }
+  if (c.status === "ended") return <div className="field" id="last-day">Last day<span style={{ fontWeight: 500 }}>This game ended on {dayWords(last)}.</span></div>;
+  const left = daysLeftOf(c.ends_at);
+  return (
+    <div className="field" id="last-day">
+      <label htmlFor="gk-last-day">Last day of the game</label>
+      <input id="gk-last-day" type="date" value={v} min={localDay()} max={localDay(new Date(Date.now() + 365 * 86400000))} onChange={(e) => setV(e.target.value)} />
+      {v && v !== last && (
+        <button className="plate small" disabled={busy} onClick={async () => { setBusy(true); await onSave(v); setBusy(false); }}>{busy ? "Saving..." : "Save last day"}</button>
+      )}
+      <small style={{ fontWeight: 500 }}>The game stops at midnight after {dayWords(last)}. {left <= 1 ? "That is tonight." : `${left} days left.`}</small>
     </div>
   );
 }
