@@ -3,12 +3,12 @@ import { admin, HttpError, isUuid, withShop } from "../db";
 import { ownerShop } from "../session";
 
 export async function campaignForOwner(cid: string) {
-  if (!isUuid(cid)) throw new HttpError(404, "not_found", "Khel nahi mila.", "Campaign not found.");
+  if (!isUuid(cid)) throw new HttpError(404, "not_found", "Khel nahi mila.", "Game not found.");
   const row = await admin((q) => q.one("select shop_id from campaigns where id = $1", [cid]));
-  if (!row) throw new HttpError(404, "not_found", "Khel nahi mila.", "Campaign not found.");
+  if (!row) throw new HttpError(404, "not_found", "Khel nahi mila.", "Game not found.");
   const shop = await ownerShop(row.shop_id);
   const c = await withShop(shop.id, (q) => q.one("select * from campaigns where id = $1", [cid]));
-  if (!c) throw new HttpError(404, "not_found", "Khel nahi mila.", "Campaign not found.");
+  if (!c) throw new HttpError(404, "not_found", "Khel nahi mila.", "Game not found.");
   return { c, shop };
 }
 
@@ -29,7 +29,8 @@ export async function shopHome(shopId: string) {
       [shopId],
     );
     const today = await q.one(
-      `select count(*) filter (where kind='scan')::int scans, count(*) filter (where kind='play')::int plays, count(*) filter (where kind='win')::int wins,
+      // "Won" counts every coupon handed out, the small prize too, the same as "Won a coupon" on the Stats page
+      `select count(*) filter (where kind='scan')::int scans, count(*) filter (where kind='play')::int plays, count(*) filter (where kind in ('win','consolation'))::int wins,
               (count(*) filter (where kind='redeem') - count(*) filter (where kind='undo'))::int redeemed
        from events where shop_id = $1 and created_at > date_trunc('day', now() + interval '330 minutes') - interval '330 minutes'`,
       [shopId],

@@ -8,7 +8,7 @@ export const PATCH = route<{ params: Promise<{ cid: string }> }>(async (req, { p
   const { c, shop } = await campaignForOwner((await params).cid);
   const b = await body(req, S);
   const total = b.weights.reduce((a, w) => a + w.weight, 0);
-  if (total !== 10000) return fail(400, "bad_total", "Kul 100% hona chahiye.", "Weights must add up to 100%.");
+  if (total !== 10000) return fail(400, "bad_total", "Kul 100% hona chahiye.", "The odds must add up to 100%.");
   const ifMatch = Number(req.headers.get("if-match"));
   const r = await withShop(shop.id, async (q) => {
     const v = await q.one("update campaigns set version = version + 1, updated_at = now() where id = $1 and version = $2 returning version", [c.id, ifMatch]);

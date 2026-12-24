@@ -115,8 +115,9 @@ export function AuthForm({ mode }: { mode: "login" | "signup" | "recover" }) {
         <label className="field">{mode === "recover" ? "New password" : "Password"} {mode !== "login" && <span style={{ fontSize: 14, fontWeight: 500 }}>(at least 8 characters)</span>}<input type="password" value={f.password} onChange={set("password")} required minLength={mode === "login" ? 1 : 8} autoComplete={mode === "login" ? "current-password" : "new-password"} /></label>
         {err && <p role="alert" style={{ color: "var(--press-red)", fontWeight: 700, margin: 0 }}>{err}</p>}
         <button className="plate red" disabled={busy}>{busy ? "..." : mode === "login" ? "Log in" : mode === "signup" ? "Create account" : "Change password"}</button>
-        <p style={{ margin: 0, fontSize: 14 }}>
-          {mode === "login" ? <><a className="tap" href="/signup">Create an account</a> • <a className="tap" href="/recover">Forgot password?</a></> : <a className="tap" href="/login">Have an account? Log in</a>} • <a className="tap" href="/demo">Try the demo</a>
+        {/* a row of plain links that wraps cleanly on a phone, with no separator left hanging at the end of a line */}
+        <p style={{ margin: 0, fontSize: 15, display: "flex", flexWrap: "wrap", gap: "0 18px" }}>
+          {mode === "login" ? <><a className="tap" href="/signup">Create an account</a><a className="tap" href="/recover">Forgot password?</a></> : <a className="tap" href="/login">Have an account? Log in</a>}<a className="tap" href="/demo">Try the demo</a>
         </p>
       </form>
     </main>
@@ -144,7 +145,7 @@ export function SetupForm() {
       }}>
         <div>
           <h1 className="f-display" style={{ margin: 0, fontSize: 34 }}>Set up your shop</h1>
-          <Help en="Fill in the name and address and pick a colour. The phone on the right shows what customers will see. You can change all of it later in Settings." />
+          <Help en="Fill in the name and address and pick a colour. The preview shows your name in the colours you pick. You can change all of it later in Settings." />
         </div>
         <label className="field">Shop name<input required value={s.name} onChange={(e) => { const v = e.target.value; setS({ ...s, name: v, slug: slugOf(v), initial: s.initial || v.slice(0, 1).toUpperCase() }); checkSlug(slugOf(v)); }} /></label>
         <label className="field">Name in Hindi (optional)<input value={s.name_local} onChange={(e) => setS({ ...s, name_local: e.target.value })} /></label>

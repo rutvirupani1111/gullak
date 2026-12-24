@@ -45,7 +45,7 @@ export default function Settings({ d }: { d: { shop: Shop; keys: Key[] } }) {
       <section style={{ display: "grid", gap: 18 }}>
         <div>
           <h1 className="f-display" style={{ margin: 0, fontSize: 34 }}>Settings</h1>
-          <Help en="Change your shop's name, address, language and colour. The phone preview shows what customers will see." />
+          <Help en="Change your shop's name, address, language and colour. The preview shows your name in the colours you pick." />
         </div>
         <form className="kraftp" style={{ padding: 16, display: "grid", gap: 12, boxShadow: "4px 5px 0 var(--ink)" }} onSubmit={(e) => {
           e.preventDefault();
@@ -122,7 +122,7 @@ export default function Settings({ d }: { d: { shop: Shop; keys: Key[] } }) {
             <Label palette={s.palette} initial={s.initial} seed={s.slug} title={s.initial} style={{ position: "absolute", inset: "9% 7% 9% 13%" }} />
           </div>
           <div style={{ display: "grid", placeItems: "center", marginTop: 10 }}><Keeper k={s.keeper} apron={p.b} size={120} /></div>
-          <p style={{ color: "#E2CDA2", textAlign: "center", fontSize: 14, margin: "6px 0 0" }}>What customers see</p>
+          <p style={{ color: "#E2CDA2", textAlign: "center", fontSize: 14, margin: "6px 0 0" }}>Your name and colours</p>
         </div>
       </aside>
 

@@ -48,7 +48,7 @@ function leftText(iso: string, now: number, lang: Lang) {
   const ms = new Date(iso).getTime() - now;
   if (ms <= 0) return T.expired[lang];
   const d = Math.floor(ms / 86400000), h = Math.floor((ms % 86400000) / 3600000), m = Math.max(1, Math.floor((ms % 3600000) / 60000));
-  if (lang === "en") return d ? `${d} ${d === 1 ? "day" : "days"} left` : h ? `${h}h ${m}m left` : `${m} min left`;
+  if (lang === "en") return d ? `${d} ${d === 1 ? "day" : "days"} left` : h ? `${h} hr ${m} min left` : `${m} min left`;
   if (lang === "hi") return d ? `${d} दिन बचे` : h ? `${h} घंटे ${m} मिनट बचे` : `${m} मिनट बचे`;
   return d ? `${d} din bache` : h ? `${h} ghante ${m} min bache` : `${m} min bache`;
 }

@@ -38,7 +38,7 @@ export const PATCH = route<Ctx>(async (req, { params }) => {
 export const DELETE = route<Ctx>(async (req, { params }) => {
   const shop = await ownerShop((await params).id);
   const { confirm } = await body(req, z.object({ confirm: z.string().max(40) }));
-  if (confirm !== shop.slug) return fail(400, "confirm_mismatch", "Web naam theek se likho, tabhi dukaan hategi.", "Type the shop's web name exactly to remove it.");
+  if (confirm !== shop.slug) return fail(400, "confirm_mismatch", "Shop ID theek se likho, tabhi dukaan hategi.", "Type the shop ID exactly to delete the shop.");
   await admin((q) => purgeShopsIn(q, [shop.id]));
   return ok({ deleted: true });
 });

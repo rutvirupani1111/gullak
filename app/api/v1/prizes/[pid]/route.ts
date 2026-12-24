@@ -12,7 +12,7 @@ export const PATCH = route<{ params: Promise<{ pid: string }> }>(async (req, { p
   if (!row) return fail(404, "not_found", "Nahi mila.", "Not found.");
   const shop = await ownerShop(row.shop_id);
   const floor = row.kind === "consolation" || row.kind === "none";
-  if (b.active === false && floor) return fail(409, "required", "Yeh inaam hamesha rehta hai.", "This tier is always required.");
+  if (b.active === false && floor) return fail(409, "required", "Yeh inaam hamesha rehta hai, ise hata nahi sakte.", "This is the prize that never runs out, so it cannot be removed.");
   // every draw falls back to the floor prize, so it can never run out: no stock and no daily limit
   if (floor && (b.remaining !== undefined || b.total_stock !== undefined || (b.daily_cap !== undefined && b.daily_cap !== null)))
     return fail(409, "floor_unlimited", "Yeh inaam kabhi khatam nahi hota, isliye iska stock ya roz ki hadd nahi lagti.", "This prize never runs out, so it has no stock or daily limit.");

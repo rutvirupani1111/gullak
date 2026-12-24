@@ -262,7 +262,8 @@ export default function Almirah({ slug, d }: { slug: string; d: D }) {
               const fill = p.remaining === null ? 1 : p.total_stock ? p.remaining / p.total_stock : 0;
               const warn = p.remaining !== null && dayRun(p) < daysLeft;
               return (
-                <div key={p.id} style={{ display: "grid", justifyItems: "center", gap: 4, paddingBottom: 8, borderBottom: "6px solid #5d6862", position: "relative", zIndex: 1, minWidth: 0 }}>
+                // alignContent start: a shorter cell keeps its jar and name at the top, level with the prize beside it
+                <div key={p.id} style={{ display: "grid", alignContent: "start", justifyItems: "center", gap: 4, paddingBottom: 8, borderBottom: "6px solid #5d6862", position: "relative", zIndex: 1, minWidth: 0 }}>
                   <button onClick={() => setLifted(lifted === p.id ? null : p.id)} aria-label={`${p.label_hi}: ${p.remaining ?? "no limit"} left`} aria-pressed={lifted === p.id}
                     style={{ background: "none", border: 0, padding: 0, cursor: "pointer", animation: warn ? "jarShake .3s ease-in-out 3" : undefined, transform: lifted === p.id ? "translateY(-8px)" : "none", transition: "transform .4s var(--spring-soft)" }}>
                     <Jar fill={fill} color={COLS[i % COLS.length]} infinite={p.remaining === null} />
@@ -538,7 +539,8 @@ function WheelEditor({ prizes, total, shift }: { prizes: Prize[]; total: number;
         {segs.map((s, i) => <path key={prizes[i].id} d={arc(s.start, s.end)} fill={COLS[i % COLS.length]} stroke="#1C1210" strokeWidth="2.5" />)}
         {segs.map((s, i) => {
           if (s.end - s.start < 16) return null;
-          const [x, y] = pt((s.start + s.end) / 2, 98);
+          // a narrow slice prints its number nearer the middle, clear of the drag handles on its two edges
+          const [x, y] = pt((s.start + s.end) / 2, s.end - s.start < 60 ? 76 : 98);
           return <text key={"t" + i} x={x} y={y + 5} textAnchor="middle" fontSize="15" fontWeight="800" fill="#1C1210" style={{ fontFamily: "var(--f-mono)" }}>{((prizes[i].weight / total) * 100).toFixed(1)}%</text>;
         })}
         <circle cx="150" cy="150" r="20" fill="#F5E9CF" stroke="#1C1210" strokeWidth="3" />

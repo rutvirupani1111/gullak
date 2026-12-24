@@ -48,6 +48,6 @@ export const POST = route<Ctx>(async (req, { params }) => {
     const t = TEMPLATES.find((x) => x.key === b.template) ?? TEMPLATES[0];
     return createStarterCampaign(q, shop.id, { name: b.name, status: "draft", game: b.game ?? t.game, days: b.days ?? t.days, title_hi: t.hi, title_en: t.en, prizes: t.prizes });
   });
-  if (!r) return fail(404, "not_found", "Pichhla khel nahi mila.", "The campaign to copy was not found.");
+  if (!r) return fail(404, "not_found", "Pichhla khel nahi mila.", "The game to copy was not found.");
   return ok({ id: r.id }, 201);
 });

@@ -532,7 +532,7 @@ function PinnedRibbon({ id, expiresAt, label, lang }: { id: string; expiresAt: s
   const ms = now === null ? 0 : Math.max(0, new Date(expiresAt).getTime() - now);
   const d = Math.floor(ms / 86400000), h = Math.floor((ms % 86400000) / 3600000), m = Math.floor((ms % 3600000) / 60000);
   const left = now === null ? ""
-    : lang === "en" ? (d ? `${d}d ${h}h left` : `${h}h ${m}m left`)
+    : lang === "en" ? (d ? `${d} ${d === 1 ? "day" : "days"} left` : `${h} hr ${m} min left`)
     : lang === "hi" ? (d ? `${d} दिन ${h} घंटे बचे` : `${h} घंटे ${m} मिनट बचे`)
     : d ? `${d} din ${h} ghante bache` : `${h} ghante ${m} min bache`;
   return (
@@ -563,7 +563,8 @@ function HangTag({ text }: { text: string }) {
 function ClosedTag({ reason, open, lang }: { reason: string; open: number; lang: Lang }) {
   const at = minuteLabel(open);
   const msg = reason === "closed_hours"
-    ? (lang === "en" ? `Opens at ${at}` : lang === "hi" ? `आज ${at} से` : `Aaj ${at} se`)
+    // the next opening can be tomorrow (after closing time at night), so the tag never says "today"
+    ? (lang === "en" ? `Opens at ${at}` : lang === "hi" ? `${at} से खुलेगा` : `${at} se khulega`)
     : lang === "en" ? "Next game soon" : lang === "hi" ? "अगला खेल जल्द" : "Agla khel jald";
   return (
     <div style={{ display: "grid", placeItems: "center", padding: 20 }}>

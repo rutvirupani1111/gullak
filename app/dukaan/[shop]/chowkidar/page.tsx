@@ -14,6 +14,8 @@ export default async function Page({ params }: { params: Promise<{ shop: string 
       <h1 className="f-display" style={{ fontSize: 34, margin: "0 0 4px" }}>Activity</h1>
       <p className="help" style={{ marginBottom: 12 }}>Plays that were blocked, and every prize given at the counter with who gave it and when. Nothing to do here: it is for checking.</p>
       <p className="paper" style={{ padding: 12, maxWidth: 640 }}>Someone using a private browser window or a second phone can sometimes play twice. For big prizes, require the Live QR on the game page.</p>
+      {/* the demo's past days exist only as Stats numbers, so this page would otherwise contradict them */}
+      {s.is_demo && <p className="kraftp" style={{ padding: 12, maxWidth: 640 }}>Demo: the past days on the Stats page are sample numbers. What you do in this demo, like giving a prize at the counter, shows here.</p>}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 20, marginTop: 16 }}>
         <section className="paper" style={{ padding: 0 }}>
           <h2 className="f-serif" style={{ margin: 0, padding: "10px 14px", borderBottom: "2px solid var(--press-red)" }}>Blocked plays</h2>

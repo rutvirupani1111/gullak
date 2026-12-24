@@ -21,7 +21,7 @@ const S = z.object({ shopSlug: z.string().max(40), pin: z.string().regex(/^[0-9]
 export const POST = route(async (req) => {
   const b = await body(req, S);
   const shop = await shopBySlug(b.shopSlug.trim().toLowerCase());
-  if (!shop) return fail(404, "not_found", "Yeh dukaan nahi mili. Web naam dobara dekho.", "Shop not found. Check the web name.");
+  if (!shop) return fail(404, "not_found", "Yeh dukaan nahi mili. Shop ID dobara dekho.", "Shop not found. Check the shop ID.");
   const ip = ipKey(await clientIp());
   const dev = await device(false);
   const kPhone = dev ? `pinfail:${shop.id}:d:${dev}` : null;

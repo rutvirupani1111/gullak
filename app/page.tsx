@@ -27,7 +27,8 @@ async function demoTray() {
       const list = await availablePrizes(q, c!);
       const layout = layoutOf(list);
       return list
-        .map((p) => ({ label: p.label_hi as string, pct: layout.find((l) => l.prizeId === p.id)?.pct ?? 0, remaining: p.remaining as number | null }))
+        // this page is in English, so the tray shows each prize's English name
+        .map((p) => ({ label: ((p.label_en as string) || (p.label_hi as string)), pct: layout.find((l) => l.prizeId === p.id)?.pct ?? 0, remaining: p.remaining as number | null }))
         .filter((p) => p.pct > 0)
         .sort((a, b) => a.pct - b.pct);
     });
