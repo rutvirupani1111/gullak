@@ -42,6 +42,12 @@ export async function shopHome(shopId: string) {
          and n > 3 * coalesce((select percentile_cont(.5) within group (order by n) from d x where x.staff_id = t.staff_id and x.d < t.d), 0) limit 1`,
       [shopId],
     );
+    // wrong staff PINs typed today (shop hours), from the abuse log the login route writes on every wrong PIN
+    const pinTries = await q.one(
+      `select count(*)::int n, max(created_at) last_at from abuse_log
+       where shop_id = $1 and reason = 'staff_pin_wrong' and created_at > date_trunc('day', now() + interval '330 minutes') - interval '330 minutes'`,
+      [shopId],
+    );
     // what the owner has already done, so the home page can say what to do next (read, never guessed)
     const progress = await q.one(
       `select (select count(*)::int from plays where shop_id = $1) plays,
@@ -51,6 +57,6 @@ export async function shopHome(shopId: string) {
                 + (select count(*)::int from campaigns where shop_id = $1 and version > 1 and status <> 'ended') tuned`,
       [shopId],
     );
-    return { shop: shop!, campaigns, today: today!, staff, alert, progress: progress! };
+    return { shop: shop!, campaigns, today: today!, staff, alert, pinTries: pinTries && pinTries.n > 0 ? { n: pinTries.n as number, lastAt: pinTries.last_at as string } : null, progress: progress! };
   });
 }

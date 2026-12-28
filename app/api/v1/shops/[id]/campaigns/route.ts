@@ -38,8 +38,8 @@ export const POST = route<Ctx>(async (req, { params }) => {
         [shop.id, b.name, src.title_hi, src.title_en, src.game, days, src.open_minute, src.close_minute, src.play_period, src.daily_budget_paise, src.live_qr_required, src.strict_skill, src.geofence_m, src.sound],
       );
       await q.query(
-        `insert into prizes (shop_id, campaign_id, label_hi, label_en, kind, value, cost_paise, weight, tier, total_stock, remaining, daily_cap, expiry_days, min_bill_paise, sort)
-         select shop_id, $2, label_hi, label_en, kind, value, cost_paise, weight, tier, total_stock, total_stock, daily_cap, expiry_days, min_bill_paise, sort
+        `insert into prizes (shop_id, campaign_id, label_hi, label_en, label_deva, kind, value, cost_paise, weight, tier, total_stock, remaining, daily_cap, expiry_days, min_bill_paise, sort)
+         select shop_id, $2, label_hi, label_en, label_deva, kind, value, cost_paise, weight, tier, total_stock, total_stock, daily_cap, expiry_days, min_bill_paise, sort
          from prizes where campaign_id = $1 and active`,
         [src.id, c!.id],
       );

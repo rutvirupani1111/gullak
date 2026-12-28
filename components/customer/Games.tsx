@@ -4,18 +4,19 @@ import { computeStopAngle, seeded, segments } from "@/lib/wheel";
 import { gullakX, judgeThrow, TOSS } from "@/lib/toss-sim";
 import { pal, labelSvg } from "@/lib/art";
 import { Amt } from "@/components/art";
+import { prizeName } from "@/lib/prizeName";
 import { SPRING_SNAP } from "@/lib/motion";
 
 export type PlayResult = {
   playId: string; couponId: string | null; payload: Record<string, unknown> | null; sig: string | null;
-  prize: { id: string; label_hi: string; label_en: string; kind: string; value: number; minBill: number } | null;
+  prize: { id: string; label_hi: string; label_en: string; label_deva?: string | null; kind: string; value: number; minBill: number } | null;
   layout: { prizeId: string; pct: number }[]; outcome: "win" | "lose"; tossHits: number | null;
 };
 type Lang = "hi" | "hinglish" | "en";
 /** One string per language: Hinglish, English, Hindi in Devanagari, so a Hindi screen never mixes scripts. */
 const say = (l: Lang, hinglish: string, en: string, hi: string) => (l === "en" ? en : l === "hi" ? hi : hinglish);
 type PlayFn = (extra?: { toss?: { throws: { t: number; vx: number; vy: number }[] } }) => Promise<PlayResult | null>;
-type Prize = { id: string; label_hi: string; label_en: string; pct: number };
+type Prize = { id: string; label_hi: string; label_en: string; label_deva?: string | null; pct: number };
 const COLS = ["#F4B400", "#D7261E", "#13804F", "#E2207B", "#0E8A86", "#FF7A1A", "#B9502B", "#F5E9CF"];
 
 function arc(cx: number, cy: number, r: number, a0: number, a1: number) {
@@ -46,7 +47,7 @@ export function Chakri({ prizes, layout: initial, play, onLanded, lang, calm, li
   const segs = segments(layout);
   const name = (id: string) => {
     const p = prizes.find((x) => x.id === id);
-    return p ? (lang === "en" ? p.label_en : p.label_hi) : "";
+    return p ? prizeName(lang, p) : "";
   };
 
   async function spin() {
@@ -254,7 +255,7 @@ export function Patti({ play, onLanded, lang, palette, initial, autoStart = fals
           <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", textAlign: "center", padding: 10 }}>
             <div>
               <div dangerouslySetInnerHTML={{ __html: labelSvg({ palette, initial, seed: res.playId, w: 120, h: 50, title: initial }) }} style={{ width: 120, height: 50, margin: "0 auto 6px" }} />
-              <p className="f-display" style={{ margin: 0, fontSize: 22, color: "#D7261E" }}>{res.prize ? <Amt text={lang === "en" ? res.prize.label_en : res.prize.label_hi} /> : say(lang, "Is baar nahi", "Not this time", "इस बार नहीं")}</p>
+              <p className="f-display" style={{ margin: 0, fontSize: 22, color: "#D7261E" }}>{res.prize ? <Amt text={prizeName(lang, res.prize)} /> : say(lang, "Is baar nahi", "Not this time", "इस बार नहीं")}</p>
             </div>
           </div>
         ) : (

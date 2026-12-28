@@ -2,7 +2,7 @@
 
 Scan-and-win coupons for small shops: chai tapris, kirana stores, momo stalls and salons.
 
-A customer scans the QR on the shop's poster, lands on today's prizes and their real odds, and plays a 10-second game (a chakri wheel, a scratch patti, or a coin toss into a clay gullak). The server decides and signs the result before any animation starts. A winning coupon drops as a brass coin into a gullak on the customer's phone, with no app and no phone number. At the counter, the staff member enters a 4-digit PIN, reads the coupon's code or QR, checks the seal and taps Mark as given. The owner sets prizes and real odds, sees the day's numbers, prints the poster and sends comeback notes to regulars.
+A customer scans the QR on the shop's poster, lands on today's prizes and their real odds, and plays a 10-second game (a chakri wheel, a scratch patti, or a coin toss into a clay gullak). The server decides and signs the result before any animation starts. A winning coupon drops as a brass coin into a gullak on the customer's phone, with no app and no phone number. At the counter, the staff member enters a 4 or 6-digit PIN, reads the coupon's code or QR, checks the seal and taps Mark as given. The owner sets prizes and real odds, sees the day's numbers, prints the poster and sends comeback notes to regulars.
 
 Live: https://gullak-dukaan.vercel.app · Try it without signing up: https://gullak-dukaan.vercel.app/demo
 

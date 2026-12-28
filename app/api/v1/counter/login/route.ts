@@ -17,7 +17,7 @@ const PHONE = { cap: 5, rate: 5 / 900 };
 const NET = { cap: 12, rate: 12 / 900 };
 const SHOP = { cap: 40, rate: 40 / 3600 };
 
-const S = z.object({ shopSlug: z.string().max(40), pin: z.string().regex(/^[0-9]{4}$/) });
+const S = z.object({ shopSlug: z.string().max(40), pin: z.string().regex(/^[0-9]{4}([0-9]{2})?$/) });
 export const POST = route(async (req) => {
   const b = await body(req, S);
   const shop = await shopBySlug(b.shopSlug.trim().toLowerCase());
@@ -52,6 +52,8 @@ export const POST = route(async (req) => {
     return ok({ name: s.name, shop: { slug: shop.slug, name: shop.name } });
   }
   const [p, n] = await Promise.all([kPhone ? takeToken(kPhone, PHONE.cap, PHONE.rate) : PHONE.cap, takeToken(kNet, NET.cap, NET.rate), known ? 0 : takeToken(kShop, SHOP.cap, SHOP.rate)]);
+  // every wrong PIN is logged, so the owner home can say how many were tried today
+  await logAbuse(shop.id, null, "staff_pin_wrong", dev, await clientIp());
   const left = Math.max(0, Math.floor(Math.min(p, n)));
   if (left < 1) {
     await logAbuse(shop.id, null, "staff_pin_backoff", dev, await clientIp());

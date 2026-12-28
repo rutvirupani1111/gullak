@@ -5,7 +5,7 @@ import { ownerShop } from "@/lib/session";
 import { scryptHash } from "@/lib/crypto";
 import { pinLookup } from "@/lib/server/shop";
 
-const S = z.object({ name: z.string().trim().min(1).max(30), pin: z.string().regex(/^[0-9]{4}$/) });
+const S = z.object({ name: z.string().trim().min(1).max(30), pin: z.string().regex(/^[0-9]{4}([0-9]{2})?$/) });
 export const POST = route<{ params: Promise<{ id: string }> }>(async (req, { params }) => {
   const shop = await ownerShop((await params).id);
   const b = await body(req, S);

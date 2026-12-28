@@ -5,7 +5,7 @@ import { ownerShop } from "@/lib/session";
 import { scryptHash } from "@/lib/crypto";
 import { pinLookup } from "@/lib/server/shop";
 
-const S = z.object({ pin: z.string().regex(/^[0-9]{4}$/).optional(), active: z.boolean().optional() });
+const S = z.object({ pin: z.string().regex(/^[0-9]{4}([0-9]{2})?$/).optional(), active: z.boolean().optional() });
 export const PATCH = route<{ params: Promise<{ sid: string }> }>(async (req, { params }) => {
   const { sid } = await params;
   if (!isUuid(sid)) return fail(404, "not_found", "Nahi mila.", "Not found.");

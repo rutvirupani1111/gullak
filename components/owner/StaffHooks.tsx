@@ -8,6 +8,9 @@ type St = { id: string; name: string; active: boolean; locked_until: string | nu
 export default function StaffHooks({ shopId, slug, initial }: { shopId: string; slug: string; initial: St[] }) {
   const [staff, setStaff] = useState(initial);
   const [f, setF] = useState({ name: "", pin: "" });
+  // 6 digits is much harder to guess; 4-digit PINs keep working
+  const [len, setLen] = useState(4);
+  const [newLen, setNewLen] = useState(4);
   const [err, setErr] = useState<string | null>(null);
   const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null);
   const [pinFor, setPinFor] = useState<string | null>(null);
@@ -35,7 +38,7 @@ export default function StaffHooks({ shopId, slug, initial }: { shopId: string; 
   return (
     <main className="wrap" style={{ padding: "18px 16px 100px" }}>
       <h1 className="f-display" style={{ fontSize: "clamp(30px, 7vw, 44px)", margin: 0 }}>Staff</h1>
-      <Help en={<>Each staff member gets a name and a 4-digit PIN. On the shop phone they open the <a className="tap" href="/counter" onClick={() => { try { localStorage.setItem("gk.counter.slug", slug); } catch {} }}>Counter screen</a> and enter the shop ID <b className="f-mono">{slug}</b> and their PIN.</>} />
+      <Help en={<>Each staff member gets a name and a 4 or 6-digit PIN. A 6-digit PIN is much harder to guess. On the shop phone they open the <a className="tap" href="/counter" onClick={() => { try { localStorage.setItem("gk.counter.slug", slug); } catch {} }}>Counter screen</a> and enter the shop ID <b className="f-mono">{slug}</b> and their PIN.</>} />
 
       {/* the board of hooks */}
       <div style={{ marginTop: 20, background: "repeating-linear-gradient(90deg,#8A5A32 0 46px,#7A4A26 46px 48px)", border: "3px solid var(--ink)", boxShadow: "6px 7px 0 var(--ink)", padding: "26px 14px 22px", display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: "26px 14px" }}>
@@ -59,7 +62,7 @@ export default function StaffHooks({ shopId, slug, initial }: { shopId: string; 
               <span style={{ color: "var(--newsprint)", fontSize: 14 }}>{s.active ? `${s.today} given today` : "Removed"}</span>
               {locked && <span style={{ background: "var(--press-red)", color: "#fff", fontSize: 13, fontWeight: 800, padding: "2px 6px" }}>Locked for 15 min</span>}
               <div style={{ display: "flex", gap: 6, marginTop: 8, flexWrap: "wrap", justifyContent: "center" }}>
-                <button className="plate small" onClick={() => { setPinFor(s.id); setNewPin(""); }}>Change PIN</button>
+                <button className="plate small" onClick={() => { setPinFor(s.id); setNewPin(""); setNewLen(4); }}>Change PIN</button>
                 <button className="plate small ghost" onClick={() => toggle(s)}>{s.active ? "Remove" : "Add back"}</button>
               </div>
               {pinFor === s.id && (
@@ -71,7 +74,8 @@ export default function StaffHooks({ shopId, slug, initial }: { shopId: string; 
                   setStaff((x) => x.map((y) => (y.id === s.id ? { ...y, locked_until: null } : y)));
                   flash(`New PIN set for ${s.name}. They are logged out of the counter.`);
                 }}>
-                  <input aria-label="New PIN" inputMode="numeric" maxLength={4} pattern="[0-9]{4}" required value={newPin} onChange={(e) => setNewPin(e.target.value.replace(/\D/g, ""))} className="f-mono" style={{ width: 74, minHeight: 44, fontSize: 20, textAlign: "center", border: "2px solid var(--ink)", background: "#FBF4E2" }} />
+                  <select aria-label="PIN length" value={newLen} onChange={(e) => { setNewLen(Number(e.target.value)); setNewPin((p) => p.slice(0, Number(e.target.value))); }} style={{ minHeight: 44, border: "2px solid var(--ink)", background: "#FBF4E2" }}><option value={4}>4 digits</option><option value={6}>6 digits</option></select>
+                  <input aria-label={`New ${newLen}-digit PIN`} inputMode="numeric" maxLength={newLen} pattern={`[0-9]{${newLen}}`} required value={newPin} onChange={(e) => setNewPin(e.target.value.replace(/\D/g, ""))} className="f-mono" style={{ width: newLen === 6 ? 100 : 74, minHeight: 44, fontSize: 20, textAlign: "center", border: "2px solid var(--ink)", background: "#FBF4E2" }} />
                   <button className="plate small paan">Save</button>
                 </form>
               )}
@@ -92,7 +96,8 @@ export default function StaffHooks({ shopId, slug, initial }: { shopId: string; 
       }}>
         <h2 className="f-serif" style={{ margin: 0 }}>Add staff</h2>
         <label className="field">Name<input required maxLength={30} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Ramesh" /></label>
-        <label className="field">4-digit PIN<input required inputMode="numeric" pattern="[0-9]{4}" maxLength={4} value={f.pin} onChange={(e) => setF({ ...f, pin: e.target.value.replace(/\D/g, "") })} className="f-mono" /></label>
+        <label className="field">PIN length<select value={len} onChange={(e) => { const n = Number(e.target.value); setLen(n); setF((x) => ({ ...x, pin: x.pin.slice(0, n) })); }}><option value={4}>4 digits</option><option value={6}>6 digits, harder to guess</option></select></label>
+        <label className="field">{len}-digit PIN<input required inputMode="numeric" pattern={`[0-9]{${len}}`} maxLength={len} value={f.pin} onChange={(e) => setF({ ...f, pin: e.target.value.replace(/\D/g, "") })} className="f-mono" /></label>
         {err && <p role="alert" style={{ color: "var(--press-red)", fontWeight: 700, margin: 0 }}>{err}</p>}
         <button className="plate red" disabled={busy}>{busy ? "..." : "Add staff"}</button>
       </form>

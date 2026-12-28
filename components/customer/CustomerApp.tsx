@@ -1,4 +1,5 @@
 "use client";
+import { prizeName as nameFor, type PrizeNames } from "@/lib/prizeName";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Amt, Bulbs, GullakArt, Keeper, type KeeperT } from "@/components/art";
 import { sha256, utf8, leadingZeroBits, b64ToBytes } from "@/lib/sha256";
@@ -11,7 +12,7 @@ import { Chakri, Patti, Toss, type PlayResult } from "./Games";
 import { originOf, prizeBurst, warmBurst } from "@/lib/burst";
 
 type Shop = { slug: string; name: string; name_local: string | null; address: string; city: string; palette: string; initial: string; keeper: KeeperT; is_demo: boolean; pub: string; kv: number; language: string };
-type Prize = { id: string; label_hi: string; label_en: string; kind: string; tier: number; minBill?: number; remaining: number | null; total: number | null; pct: number };
+type Prize = { id: string; label_hi: string; label_en: string; label_deva?: string | null; kind: string; tier: number; minBill?: number; remaining: number | null; total: number | null; pct: number };
 type Ready = {
   eligible: boolean; reason?: string; nextPlayAt?: string; visitN: number; bonus?: string;
   campaign: { id: string; game: "chakri" | "patti" | "toss"; title_hi: string; title_en: string; period: string; open_minute: number; close_minute: number; live_qr_required: boolean; geofence_m?: number | null } | null;
@@ -247,7 +248,7 @@ export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?
           if (d.couponId && d.payload && d.prize) {
             await idbPut({
               id: d.couponId, code: d.payload.k, status: "issued", issuedAt: d.payload.i, expiresAt: d.payload.e,
-              label_hi: d.prize.label_hi, label_en: d.prize.label_en, kind: d.prize.kind, minBill: d.prize.minBill ?? 0,
+              label_hi: d.prize.label_hi, label_en: d.prize.label_en, label_deva: d.prize.label_deva ?? null, kind: d.prize.kind, minBill: d.prize.minBill ?? 0,
               shop: { slug: shop.slug, name: shop.name, palette: shop.palette, initial: shop.initial, address: shop.address },
               mohar: moharSvg(d.sig, shop.palette, shop.initial), redeemedAt: null,
             });
@@ -314,7 +315,7 @@ export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?
     [calm, lite, shop.initial],
   );
 
-  const prizeName = (pz: { label_hi: string; label_en: string }) => (lang === "en" ? pz.label_en : pz.label_hi);
+  const prizeName = (pz: PrizeNames) => nameFor(lang, pz);
 
   async function sendGift() {
     setGiftMsg(null);

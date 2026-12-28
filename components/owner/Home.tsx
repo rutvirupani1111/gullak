@@ -11,6 +11,7 @@ type D = {
   today: { scans: number; plays: number; wins: number; redeemed: number };
   staff: { id: string; name: string }[];
   alert: { staff_name: string; n: number } | null;
+  pinTries: { n: number; lastAt: string } | null;
   progress: { plays: number; stamps: number; live: number; tuned: number };
 };
 const ST: Record<string, string> = { live: "Live", paused: "Paused", draft: "Draft", ended: "Ended" };
@@ -83,7 +84,7 @@ export default function Home({ d }: { d: D }) {
       ]
     : [
         { key: "live", done: d.progress.live > 0, title: "Add prizes and start the game", en: "Open your game, add prizes and stock, then press Start.", href: firstCamp ? `${base}/khel/${firstCamp.id}` : `${base}/khel/new`, cta: "Open game" },
-        { key: "staff", done: d.staff.length > 0, title: "Add your staff", en: "Add the counter person's name and a 4-digit PIN.", href: `${base}/staff`, cta: "Add staff" },
+        { key: "staff", done: d.staff.length > 0, title: "Add your staff", en: "Add the counter person's name and a PIN.", href: `${base}/staff`, cta: "Add staff" },
         { key: "poster", done: local.poster, title: "Print the QR poster", en: "Download the poster and stick it on your counter.", href: `${base}/poster`, cta: "Make poster" },
         { key: "play", done: d.progress.plays > 0, title: "Try it yourself", en: "Scan the QR with your phone to see what customers see.", href: `/s/${slug}`, cta: "Open customer page" },
       ];
@@ -122,6 +123,7 @@ export default function Home({ d }: { d: D }) {
       </section>
 
       <div className="wrap" style={{ padding: "22px 16px 90px" }}>
+        {d.pinTries && <p className="paper" style={{ padding: 12, borderColor: "var(--press-red)" }}><b>Wrong staff PIN tried {d.pinTries.n} {d.pinTries.n === 1 ? "time" : "times"} today.</b> Last try at {new Date(d.pinTries.lastAt).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" })}. If this was not your staff, give them new PINs. <a className="tap" href={`${base}/staff`}>Staff PINs</a></p>}
         {d.alert && <p className="paper" style={{ padding: 12, borderColor: "var(--press-red)" }}><b>Check this:</b> {d.alert.staff_name} gave {d.alert.n} prizes today, 3 times more than usual. <a className="tap" href={`${base}/chowkidar`}>See activity</a></p>}
 
         {/* what to do next: every tick is read from the database (or this phone), never assumed */}

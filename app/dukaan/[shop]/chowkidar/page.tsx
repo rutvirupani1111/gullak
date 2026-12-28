@@ -5,7 +5,7 @@ const REASON: Record<string, string> = { already_played: "Tried to play a second
 export default async function Page({ params }: { params: Promise<{ shop: string }> }) {
   const s = await ownerShop((await params).shop);
   const d = await withShop(s.id, async (q) => ({
-    abuse: await q.query("select reason, created_at from abuse_log where shop_id = $1 order by created_at desc limit 60", [s.id]),
+    abuse: await q.query("select reason, created_at from abuse_log where shop_id = $1 and reason <> 'staff_pin_wrong' order by created_at desc limit 60", [s.id]),
     red: await q.query("select r.created_at, r.staff_name, r.undone_at, co.code, p.label_hi from redemptions r join coupons co on co.id = r.coupon_id join prizes p on p.id = co.prize_id where r.shop_id = $1 order by r.created_at desc limit 40", [s.id]),
   }));
   const f = (t: string) => new Date(t).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });

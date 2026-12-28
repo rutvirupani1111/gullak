@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import type { WalletCoupon } from "@/lib/server/wallet";
 import { formatCode } from "@/lib/code";
 import { Amt } from "@/components/art";
+import { prizeName } from "@/lib/prizeName";
 import { useOfflineShell } from "./Offline";
 import { usePageLang } from "./usePageLang";
 
@@ -57,7 +58,7 @@ export default function ShowCoupon({ c, qr }: { c: WalletCoupon; qr: string }) {
     <main style={{ minHeight: "100dvh", background: "#fff", color: "#000", display: "grid", justifyItems: "center", alignContent: "start", padding: "16px 16px 30px", gap: 10, textAlign: "center" }}>
       <a href="/w" className="plate small ghost" style={{ justifySelf: "start" }}>{t("back")}</a>
       <h1 className="wrap-any" style={{ margin: 0, fontSize: 22 }}>{c.shop.name}</h1>
-      <p className="wrap-any" style={{ margin: 0, fontSize: 28, fontWeight: 800, lineHeight: 1.15 }}><Amt text={lang === "en" ? c.label_en : c.label_hi} /></p>
+      <p className="wrap-any" style={{ margin: 0, fontSize: 28, fontWeight: 800, lineHeight: 1.15 }}><Amt text={prizeName(lang, c)} /></p>
       <p style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>{t("show")}</p>
       <div style={{ width: "min(70vw, 340px)", aspectRatio: "1" }} dangerouslySetInnerHTML={{ __html: qr }} />
       <p className="f-mono" style={{ fontSize: "clamp(40px, 13vw, 64px)", fontWeight: 700, margin: 0, letterSpacing: 3, lineHeight: 1 }}>{formatCode(c.code)}</p>

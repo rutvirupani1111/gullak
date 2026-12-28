@@ -23,11 +23,18 @@ export default function Counter() {
     }).catch(() => setChecking(false));
   }, []);
 
-  async function press(d: string) {
-    if (pin.length >= 4) return;
+  // a PIN is 4 or 6 digits: 6 digits go in by themselves, a 4-digit PIN goes in with OK
+  const sending = useRef(false);
+  function press(d: string) {
+    if (pin.length >= 6 || sending.current) return;
     const next = pin + d;
     setPin(next);
-    if (next.length === 4) {
+    if (next.length === 6) send(next);
+  }
+  async function send(next: string) {
+    if (sending.current || (next.length !== 4 && next.length !== 6)) return;
+    sending.current = true;
+    {
       try {
         const r = await fetch("/api/v1/counter/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ shopSlug: slug.trim().toLowerCase(), pin: next }) });
         const j = await r.json();
@@ -45,6 +52,7 @@ export default function Counter() {
         setPinErr("No network. Try again.");
       }
     }
+    sending.current = false;
   }
   // the try-it hint names the shop it is for, and only shows for a demo shop: never on a real shop's counter
   const s = slug.trim().toLowerCase();
@@ -59,12 +67,15 @@ export default function Counter() {
           <label className="field" style={{ color: "#F5E9CF" }}>1. Shop ID
             <input value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="e.g. sharma-ji-ki-tapri" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
           </label>
-          <p style={{ color: "#F5E9CF", fontWeight: 600, margin: "16px 0 0" }}>2. Type your 4-digit PIN</p>
+          <p style={{ color: "#F5E9CF", fontWeight: 600, margin: "16px 0 0" }}>2. Type your PIN, then tap OK</p>
           <div style={{ display: "flex", justifyContent: "center", gap: 12, margin: "12px 0 18px" }} aria-hidden="true">
-            {[0, 1, 2, 3].map((i) => <span key={i} style={{ width: 18, height: 18, borderRadius: 9, border: "2px solid #F4B400", background: i < pin.length ? "#F4B400" : "transparent" }} />)}
+            {Array.from({ length: Math.max(4, pin.length) }, (_, i) => i).map((i) => <span key={i} style={{ width: 18, height: 18, borderRadius: 9, border: "2px solid #F4B400", background: i < pin.length ? "#F4B400" : "transparent" }} />)}
           </div>
           <div key={shake} style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10, padding: 14, background: "linear-gradient(#C9A13B, #9C7A22)", border: "3px solid var(--ink)", boxShadow: "6px 7px 0 var(--ink)", animation: shake ? "shake3 .3s" : undefined }}>
-            {["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "<"].map((k, i) => k === "" ? <span key={i} /> : (
+            {["1", "2", "3", "4", "5", "6", "7", "8", "9", "OK", "0", "<"].map((k, i) => k === "OK" ? (
+              <button key={i} disabled={!slug || pin.length !== 4} onClick={() => send(pin)} aria-label="OK, log in"
+                className="f-mono" style={{ height: 64, fontSize: 20, fontWeight: 700, borderRadius: "50%", border: "3px solid var(--ink)", background: "#1F6B3A", color: "#FFF6DD", boxShadow: "0 4px 0 var(--ink)", cursor: slug && pin.length === 4 ? "pointer" : "not-allowed", opacity: slug && pin.length === 4 ? 1 : 0.45 }}>OK</button>
+            ) : (
               <button key={i} disabled={!slug} onClick={() => (k === "<" ? setPin((p) => p.slice(0, -1)) : press(k))} aria-label={k === "<" ? "Delete" : k}
                 className="f-mono" style={{ height: 64, fontSize: 26, fontWeight: 700, borderRadius: "50%", border: "3px solid var(--ink)", background: "radial-gradient(circle at 35% 30%, #FFF1B8, #D9A92A 60%, #8C6A16)", boxShadow: "0 4px 0 var(--ink)", cursor: slug ? "pointer" : "not-allowed", opacity: slug ? 1 : 0.5 }}>{k === "<" ? "⌫" : k}</button>
             ))}

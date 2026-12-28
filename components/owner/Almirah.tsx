@@ -8,7 +8,7 @@ import { Amt } from "@/components/art";
 import { rupees } from "@/lib/art";
 import { dayWords, daysLeftOf, lastDayOf, localDay, localDayStart, minuteLabel, startDates, stopWords } from "@/lib/time";
 
-type Prize = { id: string; label_hi: string; label_en: string; kind: string; cost_paise: number; weight: number; tier: number; total_stock: number | null; remaining: number | null; daily_cap: number | null; active: boolean; version: number };
+type Prize = { id: string; label_hi: string; label_en: string; label_deva?: string | null; kind: string; cost_paise: number; weight: number; tier: number; total_stock: number | null; remaining: number | null; daily_cap: number | null; active: boolean; version: number };
 type Camp = { id: string; name: string; title_hi: string | null; title_en: string | null; status: string; game: string; starts_at: string; ends_at: string; open_minute: number; close_minute: number; play_period: string; daily_budget_paise: number; live_qr_required: boolean; strict_skill: boolean; geofence_m: number | null; version: number };
 type D = { c: Camp; prizes: Prize[]; perDay: number };
 
@@ -571,16 +571,17 @@ function WheelEditor({ prizes, total, shift }: { prizes: Prize[]; total: number;
 }
 
 function AddJar({ cid, onAdded }: { cid: string; onAdded: (p: Prize) => void }) {
-  const [f, setF] = useState({ label_hi: "", label_en: "", kind: "free_item", cost: "10", stock: "20", tier: "1" });
+  const [f, setF] = useState({ label_hi: "", label_en: "", label_deva: "", kind: "free_item", cost: "10", stock: "20", tier: "1" });
   const [err, setErr] = useState<string | null>(null);
   return (
     <form style={{ display: "grid", gap: 10, marginTop: 12, background: "var(--newsprint)", border: "2px solid var(--ink)", padding: 12 }} onSubmit={async (e) => {
       e.preventDefault();
-      const r = await api(`/api/v1/campaigns/${cid}/prizes`, "POST", { label_hi: f.label_hi, label_en: f.label_en || f.label_hi, kind: f.kind, cost_paise: Math.round(Number(f.cost) * 100), stock: Number(f.stock), tier: Number(f.tier) });
+      const r = await api(`/api/v1/campaigns/${cid}/prizes`, "POST", { label_hi: f.label_hi, label_en: f.label_en || f.label_hi, label_deva: f.label_deva.trim() || null, kind: f.kind, cost_paise: Math.round(Number(f.cost) * 100), stock: Number(f.stock), tier: Number(f.tier) });
       if (!r.ok) return setErr(r.d.message_en || r.d.message_hi);
       onAdded(r.d);
     }}>
-      <label className="field">Prize name (Hindi or Hinglish)<input required value={f.label_hi} onChange={(e) => setF({ ...f, label_hi: e.target.value })} placeholder="Muft samosa" /></label>
+      <label className="field">Prize name (Hinglish)<input required value={f.label_hi} onChange={(e) => setF({ ...f, label_hi: e.target.value })} placeholder="Muft samosa" /></label>
+      <label className="field">Prize name in Hindi (optional)<input lang="hi" value={f.label_deva} maxLength={40} onChange={(e) => setF({ ...f, label_deva: e.target.value })} placeholder="मुफ़्त समोसा" /></label>
       <label className="field">Prize name (English)<input value={f.label_en} onChange={(e) => setF({ ...f, label_en: e.target.value })} placeholder="Free samosa" /></label>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8 }}>
         <label className="field">What it costs you (₹)<input inputMode="numeric" value={f.cost} onChange={(e) => setF({ ...f, cost: e.target.value.replace(/\D/g, "") })} /></label>

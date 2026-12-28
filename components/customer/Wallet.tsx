@@ -4,6 +4,7 @@ import { Amt, GullakArt } from "@/components/art";
 import { pal } from "@/lib/art";
 import type { WalletCoupon } from "@/lib/server/wallet";
 import { formatCode } from "@/lib/code";
+import { prizeName } from "@/lib/prizeName";
 import { CONSENT_VERSION, consentText } from "@/lib/consent";
 import { idbCoupons, idbReplace, warmCouponPages } from "@/lib/idb";
 import { useOfflineShell } from "./Offline";
@@ -96,7 +97,7 @@ export default function Wallet({ initial }: { initial: WalletCoupon[] }) {
   const live = coupons.filter((c) => c.status === "issued" && new Date(c.expiresAt).getTime() > now);
   const past = coupons.filter((c) => !live.includes(c));
   const shops = [...new Map(coupons.map((c) => [c.shop.slug, c.shop])).values()];
-  const label = (c: WalletCoupon) => (lang === "en" ? c.label_en : c.label_hi);
+  const label = (c: WalletCoupon) => prizeName(lang, c);
 
   return (
     <main style={{ minHeight: "100dvh", background: "#E9D9B5", color: "var(--ink)" }}>

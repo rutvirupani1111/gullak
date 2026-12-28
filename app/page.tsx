@@ -46,7 +46,7 @@ const STEPS: Step[] = [
   { kind: "momo", name: "Tenzin Momos", palette: "mor-haldi", keeper: { face: "long", head: "cap", stache: "thin", specs: false, prop: "steamer" }, no: "2", who: "Coupon on the phone", title: "A win is saved on the phone",
     body: "The coupon stays in the customer's gullak, a wallet in the browser. It still opens with no network, and it says how many days it has left." },
   { kind: "kirana", name: "Gupta Kirana", palette: "paan-kesar", keeper: { face: "square", head: "none", stache: "thin", specs: true, prop: "ledger" }, no: "3", who: "At the counter", title: "Staff mark it as given",
-    body: "Staff log in with a 4-digit PIN, type the coupon's code or scan its QR, check the seal and tap Mark as given. A mistake can be undone for 10 seconds." },
+    body: "Staff log in with a 4 or 6-digit PIN, type the coupon's code or scan its QR, check the seal and tap Mark as given. A mistake can be undone for 10 seconds." },
   { kind: "salon", name: "Rani Salon", palette: "rani-haldi", keeper: { face: "round", head: "bun", stache: "none", specs: false, prop: "scissors" }, no: "4", who: "For the owner", title: "Set prizes, see the numbers",
     body: "Choose prizes, stock and real odds, see each day's scans, plays and prizes given, print the QR poster, and invite regulars back on WhatsApp. All from your phone." },
 ];

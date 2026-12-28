@@ -267,7 +267,7 @@ export async function ready(slug: string, getDevice: () => Promise<string>, ip: 
     const pub = prizes
       .filter((p) => p.weight > 0 || isFloor(p))
       .map((p) => ({
-        id: p.id, label_hi: p.label_hi, label_en: p.label_en, kind: p.kind, tier: p.tier, minBill: p.min_bill_paise,
+        id: p.id, label_hi: p.label_hi, label_en: p.label_en, label_deva: p.label_deva ?? null, kind: p.kind, tier: p.tier, minBill: p.min_bill_paise,
         remaining: p.remaining, total: p.total_stock, pct: layout.find((l) => l.prizeId === p.id)?.pct ?? 0,
       }));
     const campaign = { id: c.id, game: c.strict_skill ? "toss" : c.game, title_hi: c.title_hi, title_en: c.title_en, period: c.play_period, open_minute: c.open_minute, close_minute: c.close_minute, live_qr_required: c.live_qr_required, geofence_m: shop.lat != null && shop.lng != null ? ((c.geofence_m as number | null) ?? null) : null };
@@ -455,7 +455,7 @@ export async function play(slug: string, getDevice: () => Promise<string>, ip: s
 /** Rebuilds the /play response from stored rows only, so a retry is byte-identical. */
 async function storedResult(q: Q, key: string, deviceId: string) {
   const p = await q.one(
-    `select pl.id, pl.layout, pl.outcome, pl.toss_hits, pl.campaign_id, pr.id as prize_id, pr.label_hi, pr.label_en, pr.kind, pr.value, pr.min_bill_paise,
+    `select pl.id, pl.layout, pl.outcome, pl.toss_hits, pl.campaign_id, pr.id as prize_id, pr.label_hi, pr.label_en, pr.label_deva, pr.kind, pr.value, pr.min_bill_paise,
             co.id as coupon_id, co.payload, encode(co.sig, 'base64') as sig
      from plays pl left join prizes pr on pr.id = pl.prize_id left join coupons co on co.play_id = pl.id
      where pl.idempotency_key = $1 and pl.device_id = $2`,
@@ -473,7 +473,7 @@ async function storedResult(q: Q, key: string, deviceId: string) {
     couponId: (p.coupon_id as string) ?? null,
     payload: p.payload ?? null,
     sig: (p.sig as string) ?? null,
-    prize: p.prize_id ? { id: p.prize_id, label_hi: p.label_hi, label_en: p.label_en, kind: p.kind, value: p.value, minBill: p.min_bill_paise } : null,
+    prize: p.prize_id ? { id: p.prize_id, label_hi: p.label_hi, label_en: p.label_en, label_deva: p.label_deva ?? null, kind: p.kind, value: p.value, minBill: p.min_bill_paise } : null,
     layout,
     tossHits: p.toss_hits,
     outcome: p.coupon_id && p.kind !== "consolation" ? "win" : "lose",
