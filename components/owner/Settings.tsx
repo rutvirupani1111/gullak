@@ -33,9 +33,16 @@ export default function Settings({ d }: { d: { shop: Shop; keys: Key[] } }) {
       return setErr(r.d.message_en ?? r.d.message_hi ?? "Not saved. Try again.");
     }
     setErr(null);
+    // a new name brings a new initial, which the server picks: the preview shows the one it stored
+    const initialFrom = (d: { initial?: unknown } | undefined): Partial<Shop> => {
+      const i = d?.initial;
+      return typeof i === "string" && i ? { initial: i } : {};
+    };
+    setS((cur) => ({ ...cur, ...initialFrom(r.d) }));
     say(`${label} saved.`, async () => {
       setS((cur) => ({ ...cur, ...before }));
-      await api(`/api/v1/shops/${s.id}`, "PATCH", before);
+      const back = await api(`/api/v1/shops/${s.id}`, "PATCH", before);
+      if (back.ok) setS((cur) => ({ ...cur, ...initialFrom(back.d) }));
       say(`${label} changed back.`);
     });
   }

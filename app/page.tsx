@@ -72,7 +72,8 @@ export default async function Lane() {
               <a className="plate red" href="/demo" style={{ fontSize: 18 }}>Try the demo shop</a>
               <a className="plate ghost" href="/signup">Create your shop</a>
             </div>
-            <p style={{ margin: "10px 0 0", fontSize: 15 }}>The demo is your own pretend shop for 24 hours. No sign-up. Have an account? <a className="tap" href="/login" style={{ fontWeight: 700 }}>Log in</a></p>
+            <p style={{ margin: "10px 0 0", fontSize: 15 }}>The demo is your own pretend shop for 24 hours. No sign-up.</p>
+            <p style={{ margin: "4px 0 0", fontSize: 15 }}>Have an account? <a className="tap" href="/login" style={{ fontWeight: 700 }}>Log in</a></p>
           </div>
         </div>
         <div className="lane-parapet">

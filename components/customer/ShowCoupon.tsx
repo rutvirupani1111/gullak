@@ -4,6 +4,7 @@ import type { WalletCoupon } from "@/lib/server/wallet";
 import { formatCode } from "@/lib/code";
 import { Amt } from "@/components/art";
 import { useOfflineShell } from "./Offline";
+import { usePageLang } from "./usePageLang";
 
 type Lang = "hi" | "hinglish" | "en";
 const T = {
@@ -23,6 +24,7 @@ export default function ShowCoupon({ c, qr }: { c: WalletCoupon; qr: string }) {
   const [lang, setLang] = useState<Lang>("hinglish");
   const t = (k: keyof typeof T) => T[k][lang];
   useOfflineShell();
+  usePageLang(lang);
   useEffect(() => {
     try {
       const l = localStorage.getItem("gk.lang");

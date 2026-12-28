@@ -18,7 +18,7 @@ export default function Counter() {
   useEffect(() => {
     try { setSlug(localStorage.getItem("gk.counter.slug") || ""); } catch {}
     fetch("/api/v1/counter/shift").then(async (r) => {
-      if (r.ok) { const d = await r.json(); setMe({ name: d.name, shop: d.shop, count: d.count }); }
+      if (r.ok) { const d = await r.json(); if (d.signedIn) setMe({ name: d.name, shop: d.shop, count: d.count }); }
       setChecking(false);
     }).catch(() => setChecking(false));
   }, []);
@@ -35,7 +35,7 @@ export default function Counter() {
         if (r.ok) {
           try { localStorage.setItem("gk.counter.slug", slug.trim().toLowerCase()); } catch {}
           setMe({ name: j.name, shop: j.shop, count: 0 });
-          fetch("/api/v1/counter/shift").then((x) => x.json()).then((x) => setMe((m) => m && { ...m, count: x.count }));
+          fetch("/api/v1/counter/shift").then((x) => x.json()).then((x) => { if (typeof x.count === "number") setMe((m) => m && { ...m, count: x.count }); }).catch(() => {});
         } else {
           setShake((s) => s + 1);
           setPinErr(j.error === "bad_pin" ? (typeof j.attemptsLeft === "number" ? `Wrong PIN. ${j.attemptsLeft} ${j.attemptsLeft === 1 ? "try" : "tries"} left.` : "Wrong PIN.") : j.error === "not_found" ? "Shop not found. Check the shop ID." : j.message_en || "Could not log in. Try again.");

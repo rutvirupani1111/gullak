@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { pal, textOn } from "@/lib/art";
 import { GullakArt } from "@/components/art";
 import { marigoldPuff, originOf } from "@/lib/burst";
+import { usePageLang } from "./usePageLang";
 
 type Shop = { slug: string; name: string; name_local: string | null; address: string; city: string; palette: string; initial: string; expires_at: string };
 type Lang = "hi" | "hinglish" | "en";
@@ -27,6 +28,7 @@ export default function Lifafa({ token, state, shop }: { token: string; state: "
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [lang, setLang] = useState<Lang>("hinglish");
+  usePageLang(lang);
   const p = pal(shop?.palette ?? "haldi-press-red");
   const t = (k: keyof typeof T) => T[k][lang];
 

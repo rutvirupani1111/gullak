@@ -132,13 +132,21 @@ export function SetupForm() {
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const slugOf = (n: string) => n.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
+  // the initial on the preview is the first letter of the name as it stands now, the same one the server stores,
+  // so correcting the first letter of the name corrects the preview too
+  const initialOf = (n: string) => {
+    const v = n.trim();
+    if (!v) return "";
+    const seg = typeof Intl !== "undefined" && "Segmenter" in Intl ? new Intl.Segmenter("en", { granularity: "grapheme" }).segment(v)[Symbol.iterator]().next().value?.segment : undefined;
+    return (seg ?? Array.from(v)[0] ?? "").toUpperCase();
+  };
   const checkSlug = async (v: string) => { if (v.length < 3) return setAvail(null); const r = await api(`/api/v1/shops?slug=${encodeURIComponent(v)}`, "GET"); setAvail(r.d.available); };
   const p = pal(s.palette);
   return (
     <main className="wrap" style={{ padding: "24px 16px 60px", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 330px), 1fr))", gap: 24 }}>
       <form style={{ display: "grid", gap: 14 }} onSubmit={async (e) => {
         e.preventDefault(); setBusy(true); setErr(null);
-        const r = await api("/api/v1/shops", "POST", { ...s, name_local: s.name_local || undefined, initial: s.initial || s.name.slice(0, 1).toUpperCase(), keeper: k });
+        const r = await api("/api/v1/shops", "POST", { ...s, name_local: s.name_local || undefined, initial: initialOf(s.name), keeper: k });
         setBusy(false);
         if (!r.ok) return setErr(r.d.message_en || r.d.message_hi);
         location.href = `/dukaan/${r.d.slug}`;
@@ -147,7 +155,7 @@ export function SetupForm() {
           <h1 className="f-display" style={{ margin: 0, fontSize: 34 }}>Set up your shop</h1>
           <Help en="Fill in the name and address and pick a colour. The preview shows your name in the colours you pick. You can change all of it later in Settings." />
         </div>
-        <label className="field">Shop name<input required value={s.name} onChange={(e) => { const v = e.target.value; setS({ ...s, name: v, slug: slugOf(v), initial: s.initial || v.slice(0, 1).toUpperCase() }); checkSlug(slugOf(v)); }} /></label>
+        <label className="field">Shop name<input required value={s.name} onChange={(e) => { const v = e.target.value; setS({ ...s, name: v, slug: slugOf(v), initial: initialOf(v) }); checkSlug(slugOf(v)); }} /></label>
         <label className="field">Name in Hindi (optional)<input value={s.name_local} onChange={(e) => setS({ ...s, name_local: e.target.value })} /></label>
         <label className="field">Address<input required value={s.address} onChange={(e) => setS({ ...s, address: e.target.value })} /></label>
         <label className="field">City<input required value={s.city} onChange={(e) => setS({ ...s, city: e.target.value })} /></label>

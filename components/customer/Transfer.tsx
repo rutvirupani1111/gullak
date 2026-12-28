@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { GullakArt } from "@/components/art";
+import { usePageLang } from "./usePageLang";
 
 type Lang = "hi" | "hinglish" | "en";
 const T = {
@@ -19,6 +20,7 @@ const T = {
 /** Moves a gullak to a new phone: the old phone shows a 10-minute QR, the new phone opens it once. */
 export default function Transfer({ claimToken }: { claimToken: string | null }) {
   const [lang, setLang] = useState<Lang>("hinglish");
+  usePageLang(lang);
   const t = (k: keyof typeof T) => T[k][lang];
   const [qr, setQr] = useState<string | null>(null);
   const [exp, setExp] = useState<number>(0);

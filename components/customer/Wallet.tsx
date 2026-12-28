@@ -7,6 +7,7 @@ import { formatCode } from "@/lib/code";
 import { CONSENT_VERSION, consentText } from "@/lib/consent";
 import { idbCoupons, idbReplace, warmCouponPages } from "@/lib/idb";
 import { useOfflineShell } from "./Offline";
+import { usePageLang } from "./usePageLang";
 
 type Lang = "hi" | "hinglish" | "en";
 const T = {
@@ -64,6 +65,7 @@ export default function Wallet({ initial }: { initial: WalletCoupon[] }) {
   const [lang, setLang] = useState<Lang>("hinglish");
   const t = (k: keyof typeof T) => T[k][lang];
   useOfflineShell();
+  usePageLang(lang);
   useEffect(() => {
     try {
       const l = localStorage.getItem("gk.lang");

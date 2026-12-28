@@ -5,6 +5,7 @@ import { sha256, utf8, leadingZeroBits, b64ToBytes } from "@/lib/sha256";
 import { pal, moharSvg } from "@/lib/art";
 import { idbPut, idbReplace } from "@/lib/idb";
 import { useOfflineShell } from "./Offline";
+import { usePageLang } from "./usePageLang";
 import { minuteLabel } from "@/lib/time";
 import { Chakri, Patti, Toss, type PlayResult } from "./Games";
 import { originOf, prizeBurst, warmBurst } from "@/lib/burst";
@@ -97,6 +98,7 @@ async function verifySig(pubB64: string, payload: Record<string, unknown>, sigB6
 
 export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?: string; cb?: string; src?: string; khula?: string } }) {
   const [lang, setLang] = useState<Lang>(shop.language === "en" ? "en" : "hinglish");
+  usePageLang(lang);
   const [giftMsg, setGiftMsg] = useState<string | null>(null);
   const [ready, setReady] = useState<Ready | null>(null);
   const [netErr, setNetErr] = useState(false);
@@ -457,7 +459,8 @@ export default function CustomerApp({ shop, query }: { shop: Shop; query: { lqt?
           <p style={{ textAlign: "center", marginTop: 24 }}>
             <a href={`/s/${shop.slug}/niyam`} style={{ color: dusk ? "#E2CDA2" : "var(--fg)", fontWeight: 600, padding: "12px 4px", display: "inline-block", textDecoration: "underline", textUnderlineOffset: 3 }}>{t("rules")}</a>
           </p>
-          <p style={{ textAlign: "center", fontSize: 14, color: dusk ? "#E2CDA2" : undefined, overflowWrap: "anywhere" }}>{shop.address}, {shop.city}</p>
+          {/* side padding keeps the address clear of the docked gullak in the bottom corner, at any scroll */}
+          <p style={{ textAlign: "center", fontSize: 14, color: dusk ? "#E2CDA2" : undefined, overflowWrap: "anywhere", padding: "0 64px" }}>{shop.address}, {shop.city}</p>
         </div>
       </section>
 
